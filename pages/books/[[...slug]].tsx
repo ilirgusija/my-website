@@ -14,13 +14,16 @@ import { Bookshelf } from "../../components/Bookshelf";
 import { NextSeo } from "next-seo";
 import type { NextPageWithLayout } from "../_app";
 import { MarkdownRenderer } from "../../components/MarkdownRenderer";
+import { BookHighlights } from "../../components/BookHighlights";
+import { getBookHighlights, Highlight } from "../../lib/highlights";
 
 interface BooksProps {
     books: Book[];
     book?: Content<Book>;
+    highlights?: Highlight[];
 }
 
-const Books: NextPageWithLayout<BooksProps> = ({ books, book }: BooksProps) => {
+const Books: NextPageWithLayout<BooksProps> = ({ books, book, highlights = [] }: BooksProps) => {
     if (book) {
         return (
             <>
@@ -45,6 +48,7 @@ const Books: NextPageWithLayout<BooksProps> = ({ books, book }: BooksProps) => {
                     <Prose>
                         <MarkdownRenderer>{book.source}</MarkdownRenderer>
                     </Prose>
+                    <BookHighlights highlights={highlights} />
                 </Stack>
             </>
         );
@@ -116,8 +120,10 @@ export async function getStaticProps({ params }: GetStaticPropsContext) {
         };
     }
 
+    const highlights = await getBookHighlights(book.metadata);
+
     return {
-        props: { books, book },
+        props: { books, book, highlights },
         revalidate: 3600 // Revalidate every hour instead of every minute
     };
 }
