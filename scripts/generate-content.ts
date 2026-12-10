@@ -245,6 +245,46 @@ export function csvToJSON(
     return books;
 }
 
+// Covers live in Supabase Storage as `${prefix}${isbn}.jpg`. Nothing else uploads them,
+// so when a new book arrives without one, fetch it once and store it.
+async function backfillCover(
+    supabase: SupabaseClient,
+    bucket: string,
+    isbn: string
+): Promise<boolean> {
+    const sources = [`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`];
+    const googleKey = process.env.GOOGLE_BOOKS_API_KEY;
+    try {
+        const res = await fetch(
+            `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}${googleKey ? `&key=${googleKey}` : ''}`
+        );
+        if (res.ok) {
+            const data: any = await res.json();
+            const thumb = data?.items?.[0]?.volumeInfo?.imageLinks?.thumbnail as string | undefined;
+            if (thumb) sources.push(thumb.replace(/^http:/, 'https:'));
+        }
+    } catch {
+        // Google Books is optional; fall through to whatever sources we have.
+    }
+
+    for (const url of sources) {
+        try {
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length < 1000) continue; // placeholder / 1x1 images
+            const { error } = await supabase.storage
+                .from(bucket)
+                .upload(getSupabaseBooksObjectPath(isbn), buf, { contentType: 'image/jpeg', upsert: false });
+            if (error && !/exists/i.test(error.message)) throw new Error(error.message);
+            return true;
+        } catch (error: any) {
+            console.warn(`Cover backfill from ${url} failed for ${isbn}: ${error?.message || String(error)}`);
+        }
+    }
+    return false;
+}
+
 async function applyBookColors(
     books: ProcessedBook[],
     existingByIsbn: Map<string, ProcessedBook>,
@@ -255,13 +295,22 @@ async function applyBookColors(
         books.map(async (book) => {
             const existing = existingByIsbn.get(book.ISBN);
 
-            try {
-                const colors = await fetchCoverAndTextColours(
+            const extract = () =>
+                fetchCoverAndTextColours(
                     book.coverImage,
                     supabase,
                     bucket,
                     getSupabaseBooksObjectPath(book.ISBN)
                 );
+            try {
+                let colors;
+                try {
+                    colors = await extract();
+                } catch (firstError) {
+                    // Most likely the cover isn't in storage yet (new book). Fetch it, then retry once.
+                    if (!supabase || !(await backfillCover(supabase, bucket, book.ISBN))) throw firstError;
+                    colors = await extract();
+                }
                 return {
                     ...book,
                     spineColor: colors.spineColor,
