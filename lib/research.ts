@@ -42,10 +42,11 @@ function rowToResearch(row: ResearchRow): Research {
     authors: row.authors || [],
     abstract: row.abstract || "",
     status: row.status || "in-progress",
-    arxivId: row.arxiv_id || undefined,
     pdfPath: row.pdf_path || "",
-    pdfUrl: row.pdf_url || undefined,
-    lastUpdated: row.last_updated || undefined,
+    // getStaticProps can't serialize `undefined`, so omit missing optional fields.
+    ...(row.arxiv_id ? { arxivId: row.arxiv_id } : {}),
+    ...(row.pdf_url ? { pdfUrl: row.pdf_url } : {}),
+    ...(row.last_updated ? { lastUpdated: row.last_updated } : {}),
   };
 }
 
