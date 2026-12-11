@@ -32,12 +32,12 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
   // About me content - can be moved to a config file or CMS later
   const aboutMe = {
     name: "Ilir Gusija",
-    title: "Applied Mathematics · Control · Robotics",
-    affiliation: "Queen's University",
+    title: "State Estimation · Control · Robotics",
+    affiliation: "University of Toronto Institute for Aerospace Studies",
     bio: [
-      "I'm a master's student in applied mathematics at Queen's University working with Prof. Serdar Yüksel and Prof. Fady Alajaji on problems at the intersection of stochastic control theory and mobile robotics.",
-      "My current research focuses on active SLAM where I formulate simultaneous localization and mapping as a stochastic optimal control problem with rigorous convergence guarantees for finite approximation schemes. More broadly, I'm interested in learning, control, and planning under uncertainty, where measure-theoretic and information-theoretic tools provide tractable approaches to decision-making in complex state spaces.",
-      "Prior to grad school I worked in software development and completed undergraduate degrees in mathematics and computer engineering. Currently applying to PhD programs in robotics and related fields, looking to continue work with applications to autonomous systems.",
+      "I'm a PhD student at the University of Toronto Institute for Aerospace Studies (UTIAS), where I study state estimation with Prof. Tim Barfoot. I started in September 2026.",
+      "Before that I completed a master's in applied mathematics at Queen's University with Prof. Serdar Yüksel and Prof. Fady Alajaji, defending my thesis in August 2026. That work formulated active SLAM as a stochastic optimal control problem, with rigorous convergence guarantees for finite approximation schemes. More broadly, I'm interested in learning, control, and planning under uncertainty, where measure-theoretic and information-theoretic tools provide tractable approaches to decision-making in complex state spaces.",
+      "Prior to grad school I worked in software development and completed undergraduate degrees in mathematics and computer engineering.",
     ],
     email: "ilir.gusija@queensu.ca",
     github: "ilirgusija",
@@ -48,7 +48,7 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
     <>
       <NextSeo
         title="Ilir Gusija"
-        description="Applied Mathematics · Control · Robotics | Master's Student at Queen's University"
+        description="State Estimation · Control · Robotics | PhD Student at UTIAS, University of Toronto"
       />
       <Container maxW="1000px" px={{ base: 4, md: 6 }}>
         {/* Hero Section */}
