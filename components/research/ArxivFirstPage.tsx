@@ -127,7 +127,7 @@ export function ArxivFirstPage({
         borderRadius="md"
         overflow="hidden"
         bg="white"
-        sx={{ aspectRatio: full ? "8.5 / 11" : "4 / 3" }}
+        sx={{ aspectRatio: full ? "8.5 / 11" : "16 / 9" }}
         transition="all 0.2s"
         _hover={{ borderColor: "accent.link", shadow: "md" }}
         role="group"

@@ -1,4 +1,4 @@
-import { Box, Grid, Heading, Link, Stack } from "@chakra-ui/react";
+import { Box, Heading, Link, Stack } from "@chakra-ui/react";
 import NextLink from "next/link";
 import { arxivAbsUrl } from "../../lib/arxiv";
 import type { Paper } from "../../lib/papers";
@@ -17,38 +17,33 @@ export function PaperCard({ paper }: { paper: Paper }) {
       bg="bg.surface"
       p={{ base: 4, md: 6 }}
     >
-      <Grid
-        templateColumns={{ base: "1fr", md: "minmax(0, 1fr) 260px" }}
-        gap={{ base: 4, md: 6 }}
-        alignItems="start"
-      >
-        <Stack spacing={3} minW={0}>
-          <Box>
-            <StatusBadge paper={paper} />
-          </Box>
-          <Heading as="h2" size="md" lineHeight="short">
-            <Link as={NextLink} href={href} color="text.primary">
-              {paper.title}
-            </Link>
-          </Heading>
-          <Authors authors={paper.authors} fontSize="sm" />
-          <ArxivLine paper={paper} />
-          <PaperAbstract text={paper.abstract} fontSize="sm" noOfLines={5} />
-          <Box>
-            <Link as={NextLink} href={href} fontSize="sm" color="accent.link">
-              Full abstract and citation
-            </Link>
-          </Box>
-          <PaperLinks paper={paper} />
-        </Stack>
+      <Stack spacing={3}>
+        <Box>
+          <StatusBadge paper={paper} />
+        </Box>
+        <Heading as="h2" size="md" lineHeight="short">
+          <Link as={NextLink} href={href} color="text.primary">
+            {paper.title}
+          </Link>
+        </Heading>
+        <Authors authors={paper.authors} fontSize="sm" />
+        <ArxivLine paper={paper} />
+        {/* Top of page 1: title, authors and abstract as typeset on arXiv. */}
         <ArxivFirstPage
           arxivId={paper.arxivId}
           version={paper.version}
           title={paper.title}
           href={arxivAbsUrl(paper.arxivId)}
-          order={{ base: -1, md: 0 }}
+          my={1}
         />
-      </Grid>
+        <PaperAbstract text={paper.abstract} fontSize="sm" noOfLines={3} />
+        <Box>
+          <Link as={NextLink} href={href} fontSize="sm" color="accent.link">
+            Full abstract and citation
+          </Link>
+        </Box>
+        <PaperLinks paper={paper} />
+      </Stack>
     </Box>
   );
 }

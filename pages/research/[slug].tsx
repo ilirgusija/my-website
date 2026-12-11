@@ -6,7 +6,6 @@ import {
   Button,
   Code,
   Container,
-  Grid,
   Heading,
   Icon,
   Link,
@@ -112,63 +111,53 @@ const PaperPage: NextPageWithLayout<PaperPageProps> = ({ paper }) => {
             </Box>
           </Stack>
 
-          <Grid
-            templateColumns={{ base: "1fr", md: "minmax(0, 1fr) 300px" }}
-            gap={{ base: 6, md: 8 }}
-            alignItems="start"
-          >
-            <Stack spacing={6} minW={0}>
-              <Box>
-                <Heading as="h2" size="md" mb={3}>
-                  Abstract
-                </Heading>
-                <PaperAbstract text={paper.abstract} fontSize="md" />
-              </Box>
+          <Box>
+            <Heading as="h2" size="md" mb={3}>
+              Abstract
+            </Heading>
+            <PaperAbstract text={paper.abstract} fontSize="md" />
+          </Box>
 
-              <Box>
-                <Stack direction="row" justify="space-between" align="center" mb={2}>
-                  <Heading as="h2" size="md">
-                    Cite
-                  </Heading>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={onCopy}
-                    leftIcon={<Icon as={hasCopied ? FiCheck : FiCopy} />}
-                  >
-                    {hasCopied ? "Copied" : "Copy BibTeX"}
-                  </Button>
-                </Stack>
-                <Code
-                  as="pre"
-                  display="block"
-                  whiteSpace="pre-wrap"
-                  wordBreak="break-word"
-                  fontSize="xs"
-                  p={4}
-                  borderRadius="md"
-                  bg="bg.surface"
-                  color="text.primary"
-                  borderWidth="1px"
-                  borderColor="border.subtle"
-                >
-                  {cite}
-                </Code>
-              </Box>
+          <ArxivFirstPage
+            arxivId={paper.arxivId}
+            version={paper.version}
+            title={paper.title}
+            href={arxivPdfUrl(paper.arxivId)}
+            full
+            w="100%"
+            maxW="420px"
+          />
+
+          <Box>
+            <Stack direction="row" justify="space-between" align="center" mb={2}>
+              <Heading as="h2" size="md">
+                Cite
+              </Heading>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onCopy}
+                leftIcon={<Icon as={hasCopied ? FiCheck : FiCopy} />}
+              >
+                {hasCopied ? "Copied" : "Copy BibTeX"}
+              </Button>
             </Stack>
-
-            <ArxivFirstPage
-              arxivId={paper.arxivId}
-              version={paper.version}
-              title={paper.title}
-              href={arxivPdfUrl(paper.arxivId)}
-              full
-              order={{ base: -1, md: 0 }}
-              w="100%"
-              maxW={{ base: "360px", md: "none" }}
-              mx={{ base: "auto", md: 0 }}
-            />
-          </Grid>
+            <Code
+              as="pre"
+              display="block"
+              whiteSpace="pre-wrap"
+              wordBreak="break-word"
+              fontSize="xs"
+              p={4}
+              borderRadius="md"
+              bg="bg.surface"
+              color="text.primary"
+              borderWidth="1px"
+              borderColor="border.subtle"
+            >
+              {cite}
+            </Code>
+          </Box>
         </Stack>
       </Container>
     </>
