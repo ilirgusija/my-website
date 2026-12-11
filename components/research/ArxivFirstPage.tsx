@@ -141,7 +141,8 @@ export function ArxivFirstPage({
             w="100%"
             h="100%"
             objectFit="cover"
-            objectPosition="top"
+            // Cards skip the page's top margin so the title block fills the crop.
+            objectPosition={full ? "top" : "center 17%"}
           />
         ) : (
           <Skeleton w="100%" h="100%" startColor="bg.surface" endColor="border.subtle" />
