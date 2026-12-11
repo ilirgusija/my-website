@@ -1,13 +1,13 @@
 import { Box, Heading, Link, Stack } from "@chakra-ui/react";
 import NextLink from "next/link";
-import { arxivAbsUrl } from "../../lib/arxiv";
-import type { Paper } from "../../lib/papers";
-import { ArxivFirstPage } from "./ArxivFirstPage";
+import { Paper, previewHref, previewPdf } from "../../lib/papers";
+import { PdfFirstPage } from "./PdfFirstPage";
 import { PaperAbstract } from "./PaperAbstract";
-import { ArxivLine, Authors, PaperLinks, StatusBadge } from "./PaperMeta";
+import { ArxivLine, Authors, CopyrightNotice, DoiLine, PaperLinks, StatusBadge } from "./PaperMeta";
 
 export function PaperCard({ paper }: { paper: Paper }) {
   const href = `/research/${paper.slug}`;
+  const pdf = previewPdf(paper);
   return (
     <Box
       as="article"
@@ -28,21 +28,25 @@ export function PaperCard({ paper }: { paper: Paper }) {
         </Heading>
         <Authors authors={paper.authors} fontSize="sm" />
         <ArxivLine paper={paper} />
-        {/* Top of page 1: title, authors and abstract as typeset on arXiv. */}
-        <ArxivFirstPage
-          arxivId={paper.arxivId}
-          version={paper.version}
-          title={paper.title}
-          href={arxivAbsUrl(paper.arxivId)}
-          my={1}
-        />
-        <PaperAbstract text={paper.abstract} fontSize="sm" noOfLines={3} />
+        <DoiLine paper={paper} />
+        {/* Top of page 1: title, authors and abstract as typeset. */}
+        {pdf && (
+          <PdfFirstPage
+            src={pdf}
+            title={paper.title}
+            href={previewHref(paper, false)}
+            label={paper.pdf || !paper.arxiv ? "PDF" : `arXiv:${paper.arxiv.id}`}
+            my={1}
+          />
+        )}
+        {paper.abstract && <PaperAbstract text={paper.abstract} fontSize="sm" noOfLines={3} />}
         <Box>
           <Link as={NextLink} href={href} fontSize="sm" color="accent.link">
             Full abstract and citation
           </Link>
         </Box>
         <PaperLinks paper={paper} />
+        <CopyrightNotice paper={paper} />
       </Stack>
     </Box>
   );

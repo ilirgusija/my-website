@@ -1,12 +1,12 @@
 import { Box, BoxProps, Icon, Link, Skeleton, Text, Flex } from "@chakra-ui/react";
 import { useEffect, useRef, useState } from "react";
 import { FiExternalLink } from "react-icons/fi";
-import { arxivPdfProxyPath } from "../../lib/arxiv";
 
-// Renders page 1 of an arXiv PDF in the browser with PDF.js. The PDF is read
-// through /arxiv/pdf/... (a rewrite to arxiv.org in next.config.js), so it is
-// same-origin and needs no CORS or serverless proxy. If anything fails the
-// preview hides itself; the card still has the title, abstract and links.
+// Renders page 1 of a PDF in the browser with PDF.js. The PDF must be
+// same-origin: either a self-hosted file under public/papers, or an arXiv PDF
+// read through /arxiv/pdf/... (a rewrite to arxiv.org in next.config.js), so no
+// CORS or serverless proxy is needed. If anything fails the preview hides
+// itself; the card still has the title, abstract and links.
 
 const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174";
 const RENDER_WIDTH = 900;
@@ -59,24 +59,26 @@ async function renderFirstPage(url: string): Promise<string> {
   }
 }
 
-interface ArxivFirstPageProps extends BoxProps {
-  arxivId: string;
-  version: number;
+interface PdfFirstPageProps extends BoxProps {
+  /** Same-origin PDF path to render. */
+  src: string;
   title: string;
-  /** Where a click goes (the arXiv abstract page by default). */
+  /** Where a click goes. */
   href: string;
+  /** Shown on hover, e.g. "arXiv:2604.21693" or "PDF". */
+  label: string;
   /** Show the whole page instead of the top part (title, authors, abstract). */
   full?: boolean;
 }
 
-export function ArxivFirstPage({
-  arxivId,
-  version,
+export function PdfFirstPage({
+  src: pdf,
   title,
   href,
+  label,
   full = false,
   ...rest
-}: ArxivFirstPageProps) {
+}: PdfFirstPageProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -85,7 +87,7 @@ export function ArxivFirstPage({
     const el = ref.current;
     if (!el) return;
     let cancelled = false;
-    const url = arxivPdfProxyPath(arxivId, version);
+    const url = pdf;
     const start = () => {
       if (!rendered.has(url)) rendered.set(url, renderFirstPage(url));
       rendered
@@ -93,7 +95,7 @@ export function ArxivFirstPage({
         .then((s) => !cancelled && setSrc(s))
         .catch((err) => {
           rendered.delete(url);
-          console.warn("arXiv preview failed:", err);
+          console.warn("PDF preview failed:", err);
           if (!cancelled) setFailed(true);
         });
     };
@@ -111,7 +113,7 @@ export function ArxivFirstPage({
       cancelled = true;
       io.disconnect();
     };
-  }, [arxivId, version]);
+  }, [pdf]);
 
   if (failed) return null;
 
@@ -131,7 +133,7 @@ export function ArxivFirstPage({
         transition="all 0.2s"
         _hover={{ borderColor: "accent.link", shadow: "md" }}
         role="group"
-        aria-label={`First page of ${title} on arXiv`}
+        aria-label={`First page of ${title}`}
       >
         {src ? (
           <Box
@@ -174,7 +176,7 @@ export function ArxivFirstPage({
           transition="opacity 0.2s"
         >
           <Icon as={FiExternalLink} boxSize={3} />
-          <Text>arXiv:{arxivId}</Text>
+          <Text>{label}</Text>
         </Flex>
       </Link>
     </Box>
