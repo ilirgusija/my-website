@@ -29,8 +29,18 @@ export function StatusBadge({ paper }: { paper: Paper }) {
   const s = STATUS[paper.status];
   return (
     <Badge colorScheme={s.scheme} variant="subtle" px={2} py={0.5} borderRadius="md">
-      {paper.venue ? `${s.label} · ${paper.venue}` : s.label}
+      {s.label}
     </Badge>
+  );
+}
+
+/** Journal or conference, on its own line (names like CDC's run long). */
+export function Venue({ paper, ...rest }: { paper: Paper } & TextProps) {
+  if (!paper.venue) return null;
+  return (
+    <Text fontStyle="italic" color="text.muted" {...rest}>
+      {paper.venue}
+    </Text>
   );
 }
 

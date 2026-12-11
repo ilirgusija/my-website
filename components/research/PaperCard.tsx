@@ -3,7 +3,15 @@ import NextLink from "next/link";
 import { Paper, previewHref, previewPdf } from "../../lib/papers";
 import { PdfFirstPage } from "./PdfFirstPage";
 import { PaperAbstract } from "./PaperAbstract";
-import { ArxivLine, Authors, CopyrightNotice, DoiLine, PaperLinks, StatusBadge } from "./PaperMeta";
+import {
+  ArxivLine,
+  Authors,
+  CopyrightNotice,
+  DoiLine,
+  PaperLinks,
+  StatusBadge,
+  Venue,
+} from "./PaperMeta";
 
 export function PaperCard({ paper }: { paper: Paper }) {
   const href = `/research/${paper.slug}`;
@@ -27,6 +35,7 @@ export function PaperCard({ paper }: { paper: Paper }) {
           </Link>
         </Heading>
         <Authors authors={paper.authors} fontSize="sm" />
+        <Venue paper={paper} fontSize="sm" />
         <ArxivLine paper={paper} />
         <DoiLine paper={paper} />
         {/* Top of page 1: title, authors and abstract as typeset. */}
@@ -42,7 +51,7 @@ export function PaperCard({ paper }: { paper: Paper }) {
         {paper.abstract && <PaperAbstract text={paper.abstract} fontSize="sm" noOfLines={3} />}
         <Box>
           <Link as={NextLink} href={href} fontSize="sm" color="accent.link">
-            Full abstract and citation
+            {paper.abstract ? "Full abstract and citation" : "Details and citation"}
           </Link>
         </Box>
         <PaperLinks paper={paper} />
