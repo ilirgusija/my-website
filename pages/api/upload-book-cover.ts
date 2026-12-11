@@ -21,7 +21,14 @@ async function readBody(req: NextApiRequest): Promise<Buffer> {
     if (size > MAX_BYTES) throw new Error('too-large');
     chunks.push(buf);
   }
-  return Buffer.concat(chunks);
+  // Copy by hand: Buffer.concat's typings reject Buffer[] under this repo's TS/@types/node versions.
+  const out = Buffer.alloc(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
 }
 
 function isJpegOrPng(buf: Buffer): boolean {
