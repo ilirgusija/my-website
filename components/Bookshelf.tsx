@@ -20,15 +20,25 @@ interface BookshelfProps {
   books: Book[];
 }
 
+// Below Chakra's md breakpoint (48em). Undefined until the page has loaded,
+// because the static HTML can't know the screen width.
+function useIsPhone(): boolean | undefined {
+  const [isPhone, setIsPhone] = React.useState<boolean>();
+  React.useEffect(() => {
+    const query = window.matchMedia("(max-width: 47.99em)");
+    const update = () => setIsPhone(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return isPhone;
+}
+
 /** Phones get a vertical stack; wider screens keep the 3D shelf. */
 export function Bookshelf({ books }: BookshelfProps) {
-  const isMobile = useBreakpointValue({ base: true, md: false }, { ssr: false });
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
-
-  // The static HTML can't know the screen width, so pick a layout after load.
-  if (!mounted || isMobile === undefined) return <Box minH="220px" />;
-  return isMobile ? <BookStack books={books} /> : <DesktopShelf books={books} />;
+  const isPhone = useIsPhone();
+  if (isPhone === undefined) return <Box minH="220px" />;
+  return isPhone ? <BookStack books={books} /> : <DesktopShelf books={books} />;
 }
 
 function DesktopShelf({ books }: BookshelfProps) {
