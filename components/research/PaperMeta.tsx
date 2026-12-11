@@ -66,7 +66,12 @@ export function ArxivLine({ paper, ...rest }: { paper: Paper } & TextProps) {
       <Link href={arxivAbsUrl(paper.arxivId)} isExternal color="accent.link" fontWeight="medium">
         arXiv:{paper.arxivId}
       </Link>
-      {paper.primaryCategory ? ` [${paper.primaryCategory}]` : ""}
+      {paper.primaryCategory && (
+        <Box as="span" color="accent.sage">
+          {" "}
+          [{paper.primaryCategory}]
+        </Box>
+      )}
       {parts.length > 0 ? ` · ${parts.join(" · ")}` : ""}
     </Text>
   );
