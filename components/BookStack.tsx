@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Heading, Image, Text, keyframes } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Image, Text } from "@chakra-ui/react";
 import React from "react";
 import { useRouter } from "next/router";
 import { Book } from "../lib/books";
@@ -9,10 +9,13 @@ import { PAPER_TEXTURE } from "./paperTexture";
 // Height of the fixed top bar on phones (Chakra size 12).
 const MOBILE_NAV_HEIGHT = 48;
 
-const openIn = keyframes`
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
-`;
+const openInAnimation = {
+    "@keyframes bookStackOpenIn": {
+        from: { opacity: 0, transform: "translateY(-6px)" },
+        to: { opacity: 1, transform: "translateY(0)" },
+    },
+    animation: "bookStackOpenIn 220ms ease-out",
+};
 
 // Books in a real stack aren't all the same length; vary each spine a little,
 // stable per title so the stack doesn't reshuffle between visits.
@@ -158,7 +161,7 @@ export function BookStack({ books }: BookStackProps) {
                                 pt={4}
                                 pb={3}
                                 mb={3}
-                                animation={`${openIn} 220ms ease-out`}
+                                sx={openInAnimation}
                             >
                                 <Flex gap={4} mb={4} align="flex-start">
                                     <Image
