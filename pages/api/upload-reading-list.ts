@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { syncBooksFromCsv } from "../../scripts/generate-content";
+import { syncBooksFromCsv, findBooksMissingCovers } from "../../scripts/generate-content";
 import dotenv from "dotenv";
 dotenv.config({ path: ".env.development.local" });
 dotenv.config({ path: ".env.local" });
@@ -25,6 +25,9 @@ type CsvUploadRequest = NextApiRequest & {
 type SuccessResponse = {
   message: string;
   recordsProcessed: number;
+  // Books with no cover in storage. The Shortcut uploads each one's export image
+  // (images/{readingListId}.jpeg) to /api/upload-book-cover?isbn={isbn}.
+  missingCovers: { isbn: string; readingListId: string }[];
 };
 
 type ErrorResponse = {
@@ -58,7 +61,9 @@ export default async function handler(
     
     try{
       console.log('Syncing uploaded CSV to Supabase...');
-      const newBooks = await syncBooksFromCsv(csvData);
+      // ?covers=export: covers come from the export zip, so skip the online lookup.
+      const coversFromExport = req.query.covers === 'export';
+      const newBooks = await syncBooksFromCsv(csvData, { fetchMissingCovers: !coversFromExport });
       console.log(`Successfully processed ${newBooks.length} books`);
       
       // trigger revalidation for the books page and all individual book pages
@@ -76,9 +81,11 @@ export default async function handler(
         }
       }
       
+      const missing = await findBooksMissingCovers(newBooks);
       res.status(200).json({
         message: 'Successfully updated reading list',
         recordsProcessed: newBooks.length,
+        missingCovers: missing.map((b) => ({ isbn: b.ISBN, readingListId: b.readingListId || '' })),
       });
     } catch(error) {
       console.error('Error in CSV processing pipeline:', error);

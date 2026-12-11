@@ -1,0 +1,85 @@
+import { NextApiRequest, NextApiResponse } from 'next';
+import { saveCoverForBook } from '../../scripts/generate-content';
+
+// POST /api/upload-book-cover?isbn=978...
+// Header x-api-key: UPLOAD_API_KEY. Body: the raw image file (JPEG or PNG).
+// Stores the cover for a book that's already in the library and sets its spine colour.
+// Never replaces an existing cover.
+
+export const config = {
+  api: { bodyParser: false },
+};
+
+const MAX_BYTES = 4 * 1024 * 1024;
+
+async function readBody(req: NextApiRequest): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buf.length;
+    if (size > MAX_BYTES) throw new Error('too-large');
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks);
+}
+
+function isJpegOrPng(buf: Buffer): boolean {
+  const jpeg = buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const png = buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  return jpeg || png;
+}
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'POST') {
+    res.status(405).json({ message: 'Method not allowed' });
+    return;
+  }
+  if (req.headers['x-api-key'] !== process.env.UPLOAD_API_KEY) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
+  const isbn = typeof req.query.isbn === 'string' ? req.query.isbn.trim() : '';
+  if (!/^[0-9Xx-]{10,17}$/.test(isbn)) {
+    res.status(400).json({ message: 'Bad Request: isbn query parameter is missing or invalid' });
+    return;
+  }
+
+  let image: Buffer;
+  try {
+    image = await readBody(req);
+  } catch {
+    res.status(413).json({ message: 'Image is larger than 4 MB' });
+    return;
+  }
+  if (!isJpegOrPng(image)) {
+    res.status(400).json({ message: 'Bad Request: body must be a JPEG or PNG image' });
+    return;
+  }
+
+  try {
+    const result = await saveCoverForBook(isbn, image);
+    if (result === 'not-in-library') {
+      res.status(404).json({ message: `No book with ISBN ${isbn} in the library` });
+      return;
+    }
+    if (result === 'already-has-cover') {
+      res.status(409).json({ message: `Book ${isbn} already has a cover` });
+      return;
+    }
+    await res.revalidate('/books');
+    try {
+      await res.revalidate(`/books/${isbn}`);
+    } catch (error) {
+      console.error(`Failed to revalidate /books/${isbn}:`, error);
+    }
+    res.status(200).json({ message: `Saved cover for ${isbn}` });
+  } catch (error) {
+    console.error(`Error saving cover for ${isbn}:`, error);
+    res.status(500).json({
+      message: 'Error saving cover',
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
