@@ -15,6 +15,7 @@ import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { useRouter } from "next/router";
 import { BookStack } from "./BookStack";
 import { PAPER_TEXTURE } from "./paperTexture";
+import { authorSurname, spineTitle } from "../lib/bookText";
 
 interface BookshelfProps {
   books: Book[];
@@ -306,20 +307,42 @@ function DesktopShelf({ books }: BookshelfProps) {
                       backgroundImage: PAPER_TEXTURE,
                     }}
                   />
-                  <Heading
-                    mt="12px"
-                    as="h2"
-                    fontSize="xs"
-                    fontFamily={`"DM Sans", sans-serif`}
-                    style={{ writingMode: "vertical-rl" }}
-                    userSelect="none"
-                    textOverflow="ellipsis"
-                    whiteSpace="nowrap"
+                  <Flex
+                    direction="column"
+                    align="center"
+                    justify="space-between"
+                    height="100%"
+                    py="10px"
                     overflow="hidden"
-                    maxHeight={`${height - 24}px`}
+                    userSelect="none"
+                    fontFamily={`"DM Sans", sans-serif`}
                   >
-                    {book.title}
-                  </Heading>
+                    <Heading
+                      as="h2"
+                      fontFamily="inherit"
+                      fontSize="11px"
+                      lineHeight="1.2"
+                      letterSpacing="0"
+                      style={{ writingMode: "vertical-rl" }}
+                      maxHeight={`${height - 70}px`}
+                      maxWidth={`${width - 6}px`}
+                      overflow="hidden"
+                    >
+                      {spineTitle(book.title)}
+                    </Heading>
+                    <Box
+                      as="span"
+                      fontSize="10px"
+                      opacity={0.85}
+                      style={{ writingMode: "vertical-rl" }}
+                      whiteSpace="nowrap"
+                      overflow="hidden"
+                      textOverflow="ellipsis"
+                      maxHeight="56px"
+                    >
+                      {authorSurname(book.author)}
+                    </Box>
+                  </Flex>
                 </Flex>
                 <Box
                   position="relative"

@@ -5,6 +5,7 @@ import { Book } from "../lib/books";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { StarRating } from "./StarRating";
 import { PAPER_TEXTURE } from "./paperTexture";
+import { spineTitle } from "../lib/bookText";
 
 // Height of the fixed top bar on phones (Chakra size 12).
 const MOBILE_NAV_HEIGHT = 48;
@@ -108,7 +109,8 @@ export function BookStack({ books }: BookStackProps) {
                             gap={3}
                             w={isOpen ? "100%" : `${spineWidthPercent(book.title)}%`}
                             mx="auto"
-                            h="44px"
+                            minH="44px"
+                            py={2}
                             px={4}
                             position={isOpen ? "sticky" : "relative"}
                             top={isOpen ? `${MOBILE_NAV_HEIGHT}px` : undefined}
@@ -132,20 +134,23 @@ export function BookStack({ books }: BookStackProps) {
                             <Text
                                 position="relative"
                                 fontFamily={`"DM Sans", sans-serif`}
-                                fontSize="sm"
+                                fontSize="13px"
                                 fontWeight="600"
-                                noOfLines={1}
+                                lineHeight="1.25"
+                                noOfLines={2}
                             >
-                                {book.title}
+                                {spineTitle(book.title)}
                             </Text>
                             <Text
                                 position="relative"
                                 fontFamily={`"DM Sans", sans-serif`}
-                                fontSize="xs"
-                                opacity={0.8}
-                                noOfLines={1}
+                                fontSize="11px"
+                                lineHeight="1.25"
+                                opacity={0.85}
+                                noOfLines={2}
                                 flexShrink={0}
-                                maxW="40%"
+                                maxW="38%"
+                                textAlign="right"
                             >
                                 {book.author}
                             </Text>
