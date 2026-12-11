@@ -6,6 +6,8 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 import { StarRating } from "./StarRating";
 import { PAPER_TEXTURE } from "./paperTexture";
 import { spineTitle } from "../lib/bookText";
+import { BookHighlights } from "./BookHighlights";
+import type { Highlight } from "../lib/highlights";
 
 // Height of the fixed top bar on phones (Chakra size 12).
 const MOBILE_NAV_HEIGHT = 48;
@@ -200,6 +202,7 @@ export function BookStack({ books }: BookStackProps) {
                                         No review yet.
                                     </Text>
                                 )}
+                                <PhoneHighlights isbn={book.ISBN} />
                                 <Flex justify="flex-end" mt={2}>
                                     <Button size="sm" variant="ghost" onClick={() => toggle(index)}>
                                         Close
@@ -212,4 +215,23 @@ export function BookStack({ books }: BookStackProps) {
             })}
         </Flex>
     );
+}
+
+// The phone shelf opens books without loading their pages, so fetch the
+// highlights when a book is opened.
+function PhoneHighlights({ isbn }: { isbn: string }) {
+    const [highlights, setHighlights] = React.useState<Highlight[]>([]);
+    React.useEffect(() => {
+        let cancelled = false;
+        fetch(`/api/books/highlights/${encodeURIComponent(isbn)}`)
+            .then((r) => (r.ok ? r.json() : { highlights: [] }))
+            .then((d) => {
+                if (!cancelled) setHighlights(d.highlights || []);
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [isbn]);
+    return <BookHighlights highlights={highlights} />;
 }
