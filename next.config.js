@@ -8,6 +8,11 @@ const nextConfig = {
     // Lint separately with `npm run lint` instead.
     ignoreDuringBuilds: true,
   },
+  // News kept in content/news is read with fs when the home page regenerates,
+  // so ship those files with the page's server function.
+  outputFileTracingIncludes: {
+    '/': ['./content/news/**/*'],
+  },
   images: {
     remotePatterns: [
       {

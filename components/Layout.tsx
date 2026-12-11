@@ -20,6 +20,7 @@ import { useRouter } from "next/router";
 import { PropsWithChildren } from "react";
 import { FiMenu, FiGithub, FiLinkedin, FiMail } from "react-icons/fi";
 import { ThemeToggleButton } from "./ThemeToggleButton";
+import { useEmailHref } from "../lib/useEmailHref";
 
 function Navigation({
   link,
@@ -55,6 +56,7 @@ function Navigation({
 function Layout({ children }: PropsWithChildren) {
   // The links in the phone menu aren't menu items, so close it ourselves on tap.
   const navMenu = useDisclosure();
+  const emailHref = useEmailHref();
   return (
     <Container
       position="relative"
@@ -94,7 +96,7 @@ function Layout({ children }: PropsWithChildren) {
                 <Text>LinkedIn</Text>
               </HStack>
             </Link>
-            <Link href="mailto:ilir.gusija@queensu.ca" target="_blank">
+            <Link href={emailHref} target="_blank">
               <HStack color="text.muted" _hover={{ color: "text.primary" }}>
                 <Icon as={FiMail} boxSize={4} />
                 <Text>Email</Text>
@@ -152,7 +154,7 @@ function Layout({ children }: PropsWithChildren) {
                 <VStack align="flex-start" px={4} spacing={3} mb={2}>
                   <Navigation link="https://github.com/ilirgusija" isExternal>GitHub</Navigation>
                   <Navigation link="https://linkedin.com/in/ilir-gusija" isExternal>LinkedIn</Navigation>
-                  <Navigation link="mailto:ilir.gusija@queensu.ca" isExternal>Email</Navigation>
+                  <Navigation link={emailHref} isExternal>Email</Navigation>
                 </VStack>
               </MenuGroup>
             </MenuList>

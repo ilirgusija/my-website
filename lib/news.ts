@@ -27,68 +27,61 @@ export function getNewsSlugs(): string[] {
     .map((file) => file.replace(/\.md$/, ""));
 }
 
-export async function getAllNewsItems(): Promise<NewsItem[]> {
-  // Try to fetch from Vercel Blob first (production)
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    try {
-      const { blobs } = await list({
-        prefix: "news/",
-        token: process.env.BLOB_READ_WRITE_TOKEN,
-      });
+function readLocalNewsItems(): NewsItem[] {
+  return getNewsSlugs().map((slug) => {
+    const filePath = path.join(newsDirectory, `${slug}.md`);
+    const fileContents = fs.readFileSync(filePath, "utf8");
+    const { data } = matter(fileContents);
+    return {
+      ...(data as Omit<NewsItem, "slug">),
+      slug,
+    } as NewsItem;
+  });
+}
 
-      if (blobs.length > 0) {
-        const newsItems = await Promise.all(
-          blobs
-            .filter((blob) => blob.pathname.endsWith(".md"))
-            .map(async (blob) => {
-              const response = await fetch(blob.downloadUrl);
-              const fileContents = await response.text();
-              const { data } = matter(fileContents);
-              const slug = blob.pathname
-                .replace("news/", "")
-                .replace(/\.md$/, "");
-
-              return {
-                ...(data as Omit<NewsItem, "slug">),
-                slug,
-              } as NewsItem;
-            })
-        );
-
-        // Sort by date, most recent first
-        return newsItems.sort((a, b) => {
-          return new Date(b.date).getTime() - new Date(a.date).getTime();
-        });
-      }
-    } catch (error: any) {
-      console.warn("Failed to fetch news from blob:", error.message);
-      // Fall through to local file system fallback
-    }
-  }
-
-  // Fallback to local file system (development)
-  if (!fs.existsSync(newsDirectory)) {
+async function readBlobNewsItems(): Promise<NewsItem[]> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return [];
+  try {
+    const { blobs } = await list({
+      prefix: "news/",
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
+    return await Promise.all(
+      blobs
+        .filter((blob) => blob.pathname.endsWith(".md"))
+        .map(async (blob) => {
+          const response = await fetch(blob.downloadUrl);
+          const fileContents = await response.text();
+          const { data } = matter(fileContents);
+          const slug = blob.pathname.replace("news/", "").replace(/\.md$/, "");
+          return {
+            ...(data as Omit<NewsItem, "slug">),
+            slug,
+          } as NewsItem;
+        })
+    );
+  } catch (error: any) {
+    console.warn("Failed to fetch news from blob:", error.message);
     return [];
   }
+}
 
-  const slugs = getNewsSlugs();
-  const newsItems = slugs
-    .map((slug) => {
-      const filePath = path.join(newsDirectory, `${slug}.md`);
-      const fileContents = fs.readFileSync(filePath, "utf8");
-      const { data } = matter(fileContents);
+// News comes from two places: items uploaded to Vercel Blob, and items kept
+// in the repo under content/news. Both are shown; a Blob item wins when the
+// same slug exists in both.
+export async function getAllNewsItems(): Promise<NewsItem[]> {
+  const bySlug = new Map<string, NewsItem>();
+  for (const item of readLocalNewsItems()) bySlug.set(item.slug, item);
+  for (const item of await readBlobNewsItems()) bySlug.set(item.slug, item);
 
-      return {
-        ...(data as Omit<NewsItem, "slug">),
-        slug,
-      } as NewsItem;
+  return Array.from(bySlug.values())
+    .map((item) => {
+      const raw = item.date as unknown;
+      const date =
+        raw instanceof Date ? raw.toISOString().slice(0, 10) : String(raw).slice(0, 10);
+      return { ...item, date };
     })
-    .sort((a, b) => {
-      // Sort by date, most recent first
-      return new Date(b.date).getTime() - new Date(a.date).getTime();
-    });
-
-  return newsItems;
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
 export async function getNewsItem(slug: string): Promise<NewsItem | null> {

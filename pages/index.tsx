@@ -34,11 +34,10 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
     title: "State Estimation · Control · Robotics",
     affiliation: "University of Toronto Institute for Aerospace Studies",
     bio: [
-      "I'm a PhD student at the University of Toronto Institute for Aerospace Studies (UTIAS), where I study state estimation with Prof. Tim Barfoot. I started in September 2026.",
-      "Before that I completed a master's in applied mathematics at Queen's University with Prof. Serdar Yüksel and Prof. Fady Alajaji, defending my thesis in August 2026. That work formulated active SLAM as a stochastic optimal control problem, with rigorous convergence guarantees for finite approximation schemes. More broadly, I'm interested in learning, control, and planning under uncertainty, where measure-theoretic and information-theoretic tools provide tractable approaches to decision-making in complex state spaces.",
+      "I'm a PhD student at the University of Toronto Institute for Aerospace Studies (UTIAS), where I study state estimation with Prof. Tim Barfoot.",
+      "Before that I completed a master's in applied mathematics at Queen's University with Prof. Serdar Yüksel and Prof. Fady Alajaji. That work formulated active SLAM as a stochastic optimal control problem, with rigorous convergence guarantees for finite approximation schemes. More broadly, I'm interested in learning, control, and planning under uncertainty, where measure-theoretic and information-theoretic tools provide tractable approaches to decision-making in complex state spaces.",
       "Prior to grad school I worked in software development and completed undergraduate degrees in mathematics and computer engineering.",
     ],
-    email: "ilir.gusija@queensu.ca",
     github: "ilirgusija",
     linkedin: "ilir-gusija",
   };

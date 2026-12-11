@@ -18,6 +18,7 @@ import { useRouter } from 'next/router';
 import { PropsWithChildren } from 'react';
 import { FiMenu, FiGithub, FiLinkedin, FiMail } from 'react-icons/fi';
 import { ThemeToggleButton } from '../ThemeToggleButton';
+import { useEmailHref } from "../../lib/useEmailHref";
 
 function NavLink({
     link,
@@ -55,6 +56,7 @@ function NavLink({
 export function GardenLayout({ children }: PropsWithChildren) {
   // The links in the phone menu aren't menu items, so close it ourselves on tap.
   const navMenu = useDisclosure();
+  const emailHref = useEmailHref();
     return (
         <Box position="relative" minH="100vh">
             {/* Desktop sidebar nav */}
@@ -91,7 +93,7 @@ export function GardenLayout({ children }: PropsWithChildren) {
                                 <Text>LinkedIn</Text>
                             </HStack>
                         </Link>
-                        <Link href="mailto:ilir.gusija@queensu.ca" target="_blank">
+                        <Link href={emailHref} target="_blank">
                             <HStack color="text.muted" _hover={{ color: "text.primary" }}>
                                 <Icon as={FiMail} boxSize={4} />
                                 <Text>Email</Text>
@@ -145,7 +147,7 @@ export function GardenLayout({ children }: PropsWithChildren) {
                                 <NavLink link="https://linkedin.com/in/ilir-gusija" isExternal>
                                     LinkedIn
                                 </NavLink>
-                                <NavLink link="mailto:ilir.gusija@queensu.ca" isExternal>
+                                <NavLink link={emailHref} isExternal>
                                     Email
                                 </NavLink>
                             </VStack>
