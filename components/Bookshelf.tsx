@@ -236,13 +236,12 @@ function DesktopShelf({ books }: BookshelfProps) {
 
   return (
     <>
-      {/* Wider than the text column: on tablets it spans the screen, on
-          desktops it runs from just right of the side navigation to near the
-          right edge of the window. */}
+      {/* Wider than the text column: it spans the window (up to 1440px),
+          centred on the page, lined up with the top navigation bar. */}
       <Box
         position="relative"
-        ml={{ md: "calc(50% - 50vw + 24px)", lg: "-136px" }}
-        width={{ md: "calc(100vw - 48px)", lg: "calc(50% + 50vw + 88px)" }}
+        ml={{ md: "calc(50% - min(50vw - 24px, 720px))" }}
+        width={{ md: "min(calc(100vw - 48px), 1440px)" }}
       >
         {arrow(-1)}
         <HStack
