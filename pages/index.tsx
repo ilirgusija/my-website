@@ -60,7 +60,7 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
             <Box
               borderRadius="full"
               borderWidth="3px"
-              borderColor="blue.200"
+              borderColor="border.subtle"
               overflow="hidden"
               width={{ base: "150px", md: "200px" }}
               height={{ base: "150px", md: "200px" }}

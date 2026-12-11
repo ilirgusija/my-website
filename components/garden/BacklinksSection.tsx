@@ -20,9 +20,9 @@ export function BacklinksSection({ backlinks, onLinkClick }: BacklinksSectionPro
       mt={10}
       pt={6}
       borderTop="1px solid"
-      borderColor="gray.200"
+      borderColor="border.subtle"
     >
-      <Heading as="h3" size="sm" color="gray.500" mb={3} textTransform="uppercase" letterSpacing="wider">
+      <Heading as="h3" size="sm" color="text.muted" mb={3} textTransform="uppercase" letterSpacing="wider">
         Linked from
       </Heading>
       <VStack align="flex-start" spacing={1}>
@@ -37,9 +37,9 @@ export function BacklinksSection({ backlinks, onLinkClick }: BacklinksSectionPro
                   event.preventDefault();
                   onLinkClick(slug);
                 }}
-                color="blue.500"
+                color="accent.link"
                 fontSize="sm"
-                _hover={{ textDecoration: 'underline', color: 'blue.600' }}
+                _hover={{ textDecoration: 'underline', color: 'accent.linkHover' }}
                 cursor="pointer"
                 textAlign="left"
                 background="none"
@@ -54,9 +54,9 @@ export function BacklinksSection({ backlinks, onLinkClick }: BacklinksSectionPro
           return (
             <Link key={slug} href={`/garden/${slug}`}>
               <Text
-                color="blue.500"
+                color="accent.link"
                 fontSize="sm"
-                _hover={{ textDecoration: 'underline', color: 'blue.600' }}
+                _hover={{ textDecoration: 'underline', color: 'accent.linkHover' }}
                 cursor="pointer"
               >
                 {title}

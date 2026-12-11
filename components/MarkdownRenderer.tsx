@@ -51,7 +51,7 @@ export function MarkdownRenderer({ children }: MarkdownRendererProps) {
 
                 // Custom link component
                 a: ({ href, children }) => (
-                    <Link href={href} color="blue.500" textDecoration="underline" _hover={{ color: "blue.600" }}>
+                    <Link href={href} color="accent.link" textDecoration="underline" _hover={{ color: "accent.linkHover" }}>
                         {children}
                     </Link>
                 ),

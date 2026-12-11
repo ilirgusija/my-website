@@ -46,10 +46,10 @@ const glass = {
   boxShadow:
     "0 10px 30px rgba(43, 36, 28, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
   _dark: {
-    bg: "rgba(23, 27, 36, 0.58)",
-    borderColor: "rgba(255, 255, 255, 0.10)",
+    bg: "rgba(52, 46, 39, 0.62)",
+    borderColor: "rgba(255, 236, 214, 0.12)",
     boxShadow:
-      "0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+      "0 10px 30px rgba(20, 15, 10, 0.45), inset 0 1px 0 rgba(255, 236, 214, 0.10)",
   },
   borderWidth: "1px",
   backdropFilter: "blur(22px) saturate(180%)",
@@ -106,7 +106,7 @@ export function PhoneTabBar() {
               borderRadius="full"
               color={active ? "accent.link" : "text.muted"}
               bg={active ? "rgba(43, 36, 28, 0.07)" : "transparent"}
-              _dark={{ bg: active ? "rgba(255, 255, 255, 0.09)" : "transparent" }}
+              _dark={{ bg: active ? "rgba(224, 138, 98, 0.14)" : "transparent" }}
               transition="background 0.2s, color 0.2s"
               _active={{ transform: "scale(0.96)" }}
               sx={{ WebkitTapHighlightColor: "transparent" }}

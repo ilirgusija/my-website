@@ -75,7 +75,7 @@ const GardenNote: NextPageWithLayout<GardenNoteProps> = ({
             {folderNotes.map(({ slug, title }) => (
               <Link key={slug} href={`/garden/${slug}`}>
                 <Text
-                  color="blue.500"
+                  color="accent.link"
                   _hover={{ textDecoration: 'underline' }}
                   cursor="pointer"
                 >
