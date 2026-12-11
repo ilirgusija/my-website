@@ -21,7 +21,8 @@ import {
   getGardenManifest,
   GardenNoteData,
 } from '../../lib/garden/index';
-import { GardenIcon } from '../../components/garden/GardenIcon';
+import { GardenIcon, slimIcon } from '../../components/garden/GardenIcon';
+import { noteHref } from '../../lib/garden/paths';
 
 interface PageIcon {
   icon?: string;
@@ -31,6 +32,7 @@ interface PageIcon {
 
 function toSerializablePageIcon(icon?: PageIcon | null): PageIcon | null {
   if (!icon) return null;
+  icon = slimIcon(icon);
   const serializable: PageIcon = {};
   if (icon.icon !== undefined) serializable.icon = icon.icon;
   if (icon.iconSvg !== undefined) serializable.iconSvg = icon.iconSvg;
@@ -57,23 +59,25 @@ const GardenNote: NextPageWithLayout<GardenNoteProps> = ({
 }) => {
   // Folder index page
   if (isFolder && folderNotes) {
-    const folderName = breadcrumbs[breadcrumbs.length - 1]?.label || 'Garden';
+    const folderName = breadcrumbs[breadcrumbs.length - 1]?.label || 'Notes';
     return (
       <>
-        <NextSeo title={`${folderName} — Garden`} />
+        <NextSeo title={`${folderName} — Notes`} />
         <Box maxW="800px" px={{ base: 4, md: 6 }}>
           <HStack spacing={3} align="center" mb={6}>
-            <GardenIcon
-              svg={pageIcon?.iconSvg}
-              emoji={pageIcon?.iconEmoji}
-              name={pageIcon?.icon}
-              size={20}
-            />
+            <Box color="text.muted" display="inline-flex">
+              <GardenIcon
+                svg={pageIcon?.iconSvg}
+                emoji={pageIcon?.iconEmoji}
+                name={pageIcon?.icon}
+                size={20}
+              />
+            </Box>
             <Heading size="lg">{folderName}</Heading>
           </HStack>
           <VStack align="flex-start" spacing={2}>
             {folderNotes.map(({ slug, title }) => (
-              <Link key={slug} href={`/garden/${slug}`}>
+              <Link key={slug} href={noteHref(slug)}>
                 <Text
                   color="accent.link"
                   _hover={{ textDecoration: 'underline' }}
@@ -102,18 +106,20 @@ const GardenNote: NextPageWithLayout<GardenNoteProps> = ({
   return (
     <>
       <NextSeo
-        title={`${note.title} — Garden`}
+        title={`${note.title} — Notes`}
         description={note.title}
       />
       <LinkPreviewProvider>
         <Box maxW="800px" px={{ base: 4, md: 6 }}>
           <HStack spacing={3} align="center" mb={4}>
-            <GardenIcon
-              svg={pageIcon?.iconSvg}
-              emoji={pageIcon?.iconEmoji}
-              name={pageIcon?.icon}
-              size={20}
-            />
+            <Box color="text.muted" display="inline-flex">
+              <GardenIcon
+                svg={pageIcon?.iconSvg}
+                emoji={pageIcon?.iconEmoji}
+                name={pageIcon?.icon}
+                size={20}
+              />
+            </Box>
             <Heading size="lg">{note.title}</Heading>
           </HStack>
           <GardenNoteRenderer html={note.html} />
@@ -164,7 +170,7 @@ export async function getStaticProps({ params }: GetStaticPropsContext) {
       .split('-')
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' '),
-    href: `/garden/${slugParts.slice(0, i + 1).join('/')}`,
+    href: noteHref(slugParts.slice(0, i + 1).join('/')),
   }));
 
   const manifest = await getGardenManifest();

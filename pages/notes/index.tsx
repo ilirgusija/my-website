@@ -8,7 +8,9 @@ import {
   InputGroup,
   InputLeftElement,
   Collapse,
+  Icon,
 } from '@chakra-ui/react';
+import { LuChevronRight, LuSearch } from 'react-icons/lu';
 import { useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import Layout from '../../components/Layout';
@@ -17,10 +19,15 @@ import type { NextPageWithLayout } from '../_app';
 import { getGardenManifest, getGardenGraph, GardenManifest } from '../../lib/garden/index';
 import type { Graph } from '../../lib/garden/build-graph';
 import { ManifestEntry } from '../../lib/garden/slugify';
-import { GardenIcon } from '../../components/garden/GardenIcon';
+import { GardenIcon, slimIcon } from '../../components/garden/GardenIcon';
+import { noteHref } from '../../lib/garden/paths';
+
+// Only what the index renders; icons are shown on folder rows only.
+type IndexEntry = Pick<ManifestEntry, 'slug' | 'folder' | 'originalTitle'>;
+type IndexManifest = Omit<GardenManifest, 'entries'> & { entries: IndexEntry[] };
 
 interface GardenIndexProps {
-  manifest: GardenManifest | null;
+  manifest: IndexManifest | null;
   totalLinks: number;
 }
 
@@ -31,11 +38,11 @@ interface TreeNode {
   iconSvg?: string;
   iconEmoji?: string;
   children: Map<string, TreeNode>;
-  notes: ManifestEntry[];
+  notes: IndexEntry[];
 }
 
-function buildTree(entries: ManifestEntry[]): TreeNode {
-  const root: TreeNode = { name: 'Garden', path: '', children: new Map(), notes: [] };
+function buildTree(entries: IndexEntry[]): TreeNode {
+  const root: TreeNode = { name: 'Notes', path: '', children: new Map(), notes: [] };
 
   for (const entry of entries) {
     const parts = entry.folder.split('/').filter(Boolean);
@@ -94,23 +101,25 @@ function TreeView({
           mb={1}
           cursor="pointer"
           onClick={() => togglePath(node.path)}
-          _hover={{}}
+          color="text.primary"
+          _hover={{ color: 'accent.link' }}
           role="button"
+          aria-expanded={isExpanded}
         >
-          <Text fontSize="xs" color="text.muted" w="12px" textAlign="center">
-            {isExpanded ? '▾' : '▸'}
-          </Text>
-          <GardenIcon svg={node.iconSvg} emoji={node.iconEmoji} name={node.icon} size={14} />
-          <Text
-            fontWeight="600"
-            fontSize="sm"
+          <Icon
+            as={LuChevronRight}
+            boxSize="14px"
             color="text.muted"
-            textTransform="uppercase"
-            letterSpacing="wider"
-          >
+            transform={isExpanded ? 'rotate(90deg)' : undefined}
+            transition="transform 0.15s"
+          />
+          <Box color="text.muted" display="inline-flex">
+            <GardenIcon svg={node.iconSvg} emoji={node.iconEmoji} name={node.icon} size={16} />
+          </Box>
+          <Text fontWeight="600" fontSize={depth === 1 ? 'md' : 'sm'}>
             {node.name}
           </Text>
-          <Text fontSize="xs" color="text.muted">
+          <Text fontSize="sm" color="text.muted">
             {countNotes(node)}
           </Text>
         </HStack>
@@ -127,9 +136,8 @@ function TreeView({
           />
         ))}
         {filteredNotes.map(entry => (
-          <Link key={entry.slug} href={`/garden/${entry.slug}`}>
-            <HStack spacing={2} py={0.5} pl={depth > 0 ? 5 : 1}>
-              <GardenIcon svg={entry.iconSvg} emoji={entry.iconEmoji} name={entry.icon} size={12} />
+          <Link key={entry.slug} href={noteHref(entry.slug)}>
+            <HStack spacing={2} py={0.5} pl={depth > 0 ? 6 : 1}>
               <Text
                 fontSize="sm"
                 color="accent.link"
@@ -199,9 +207,9 @@ const GardenIndex: NextPageWithLayout<GardenIndexProps> = ({ manifest, totalLink
   if (!manifest || !tree) {
     return (
       <Box>
-        <Heading>Garden</Heading>
+        <Heading>Notes</Heading>
         <Text color="text.muted" mt={4}>
-          No notes synced yet. Run the sync script to populate the garden.
+          No notes synced yet. Run the sync script to populate this page.
         </Text>
       </Box>
     );
@@ -209,14 +217,14 @@ const GardenIndex: NextPageWithLayout<GardenIndexProps> = ({ manifest, totalLink
 
   return (
     <>
-      <NextSeo title="Garden" description="A digital garden of interconnected notes" />
+      <NextSeo title="Notes" description="Working notes on math and engineering, linked to each other" />
       <Box maxW="800px">
         <VStack align="flex-start" spacing={2} mb={6}>
-          <Heading size="lg">Garden</Heading>
+          <Heading size="lg">Notes</Heading>
           <Text color="text.muted" fontSize="sm" lineHeight={1.6} maxW="600px">
-            A collection of interconnected notes that grow and evolve over time.
-            Unlike a blog, these notes are continuously refined rather than published as finished pieces.
-            Click any link to explore, and hover to preview.
+            My working notes, mostly math and engineering, linked to each other.
+            They get revised as I go rather than published once.
+            Hover a link to preview it, or click to open it.
           </Text>
           <Text color="text.muted" fontSize="xs">
             {manifest.totalNotes} notes &middot; {totalLinks} links
@@ -225,7 +233,7 @@ const GardenIndex: NextPageWithLayout<GardenIndexProps> = ({ manifest, totalLink
 
         <InputGroup mb={6} maxW="400px">
           <InputLeftElement pointerEvents="none" color="text.muted">
-            &#x1F50D;
+            <Icon as={LuSearch} boxSize="16px" />
           </InputLeftElement>
           <Input
             placeholder="Filter notes..."
@@ -259,9 +267,25 @@ export async function getStaticProps() {
     getGardenGraph(),
   ]);
 
+  // The full manifest carries an inline SVG per note (about 1 MB in total);
+  // the index only needs titles, plus icons for folders.
+  const slim: IndexManifest | null = manifest
+    ? {
+        ...manifest,
+        entries: manifest.entries.map(({ slug, folder, originalTitle }) => ({
+          slug,
+          folder,
+          originalTitle,
+        })),
+        folderIcons: Object.fromEntries(
+          Object.entries(manifest.folderIcons || {}).map(([k, v]) => [k, slimIcon(v)])
+        ),
+      }
+    : null;
+
   return {
     props: {
-      manifest,
+      manifest: slim,
       totalLinks: graph?.totalLinks || 0,
     },
     revalidate: 3600,

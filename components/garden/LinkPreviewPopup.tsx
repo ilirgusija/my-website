@@ -5,6 +5,7 @@ import { GardenNoteRenderer } from './GardenNoteRenderer';
 import { BacklinksSection } from './BacklinksSection';
 import type { GardenNoteData } from '../../lib/garden/index';
 import Link from 'next/link';
+import { NOTE_LINK_SELECTOR, noteHref } from '../../lib/garden/paths';
 
 interface LinkPreviewPopupProps {
   slug: string;
@@ -97,7 +98,7 @@ export function LinkPreviewPopup({
 
     function handleClick(e: MouseEvent) {
       const target = e.target as HTMLElement;
-      const link = target.closest('a[href^="/garden/"]') as HTMLAnchorElement | null;
+      const link = target.closest(NOTE_LINK_SELECTOR) as HTMLAnchorElement | null;
       if (!link || !popup!.contains(link)) return;
       if (link.dataset.popupOpenFull === 'true') return;
 
@@ -105,7 +106,7 @@ export function LinkPreviewPopup({
       e.stopPropagation();
 
       const href = link.getAttribute('href') || '';
-      const match = href.match(/^\/garden\/(.+)/);
+      const match = href.match(/^\/(?:notes|garden)\/(.+)/);
       if (!match) return;
 
       const fullSlug = match[1];
@@ -221,7 +222,7 @@ export function LinkPreviewPopup({
         {showHeaderActions && (
           <Flex align="center" gap={2} ml={3}>
             {note && (
-              <Link href={`/garden/${slug}${anchor ? `#${encodeURIComponent(anchor)}` : ''}`} data-popup-open-full="true">
+              <Link href={noteHref(slug, anchor ? `#${encodeURIComponent(anchor)}` : '')} data-popup-open-full="true">
                 <Box
                   as="span"
                   fontSize="xs"

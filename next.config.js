@@ -41,6 +41,9 @@ const nextConfig = {
     return [
       // Old slug from the LaTeX-sync era of the research page.
       { source: '/research/root', destination: '/research/slam-stochastic-control', permanent: true },
+      // The notes section used to be called the garden.
+      { source: '/garden', destination: '/notes', permanent: true },
+      { source: '/garden/:path*', destination: '/notes/:path*', permanent: true },
     ]
   },
 }

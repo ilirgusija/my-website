@@ -45,7 +45,7 @@ function NavLink({
 }
 
 /**
- * Garden-specific layout for stacked notes.
+ * Notes-section layout for stacked notes.
  * Same nav as Layout but uses full viewport width for the stacking area.
  */
 export function GardenLayout({ children }: PropsWithChildren) {
@@ -68,7 +68,7 @@ export function GardenLayout({ children }: PropsWithChildren) {
                         <NavLink link="/">Home</NavLink>
                         <NavLink link="/research">Research</NavLink>
                         <NavLink link="/books">Bookshelf</NavLink>
-                        <NavLink link="/garden">Garden</NavLink>
+                        <NavLink link="/notes">Notes</NavLink>
                     </VStack>
                     <VStack align="flex-start">
                         <Text fontWeight="bold" fontSize="smaller">
@@ -117,7 +117,7 @@ export function GardenLayout({ children }: PropsWithChildren) {
                     <NavLink link="/">Home</NavLink>
                     <NavLink link="/research">Research</NavLink>
                     <NavLink link="/books">Bookshelf</NavLink>
-                    <NavLink link="/garden">Garden</NavLink>
+                    <NavLink link="/notes">Notes</NavLink>
                     <ThemeToggleButton size="sm" />
                 </HStack>
             </Flex>
