@@ -29,6 +29,20 @@ const nextConfig = {
       },
     ],
   },
+  async rewrites() {
+    return [
+      // Same-origin path to arXiv PDFs so the research page can render the first
+      // page with PDF.js (arxiv.org sends no CORS headers). Vercel proxies this
+      // at the edge, so no serverless function or size limit is involved.
+      { source: '/arxiv/pdf/:id*', destination: 'https://arxiv.org/pdf/:id*' },
+    ]
+  },
+  async redirects() {
+    return [
+      // Old slug from the LaTeX-sync era of the research page.
+      { source: '/research/root', destination: '/research/slam-stochastic-control', permanent: true },
+    ]
+  },
 }
  
 const withMDX = createMDX({
