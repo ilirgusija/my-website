@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Heading, VStack, Text } from '@chakra-ui/react';
 import Link from 'next/link';
+import { noteHref } from '../../lib/garden/paths';
 
 interface Backlink {
   slug: string;
@@ -22,7 +23,7 @@ export function BacklinksSection({ backlinks, onLinkClick }: BacklinksSectionPro
       borderTop="1px solid"
       borderColor="border.subtle"
     >
-      <Heading as="h3" size="sm" color="text.muted" mb={3} textTransform="uppercase" letterSpacing="wider">
+      <Heading as="h3" size="sm" color="text.muted" mb={3}>
         Linked from
       </Heading>
       <VStack align="flex-start" spacing={1}>
@@ -52,7 +53,7 @@ export function BacklinksSection({ backlinks, onLinkClick }: BacklinksSectionPro
           }
 
           return (
-            <Link key={slug} href={`/garden/${slug}`}>
+            <Link key={slug} href={noteHref(slug)}>
               <Text
                 color="accent.link"
                 fontSize="sm"

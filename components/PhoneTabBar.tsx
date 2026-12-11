@@ -14,7 +14,7 @@ import { useRouter } from "next/router";
 import type { IconType } from "react-icons";
 import {
   FiBook,
-  FiFeather,
+  FiEdit3,
   FiFileText,
   FiGithub,
   FiHome,
@@ -35,7 +35,7 @@ const TABS: { href: string; label: string; icon: IconType }[] = [
   { href: "/", label: "Home", icon: FiHome },
   { href: "/research", label: "Research", icon: FiFileText },
   { href: "/books", label: "Books", icon: FiBook },
-  { href: "/garden", label: "Garden", icon: FiFeather },
+  { href: "/notes", label: "Notes", icon: FiEdit3 },
 ];
 
 // Frosted glass: a translucent fill over a blurred, slightly saturated copy of

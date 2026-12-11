@@ -136,7 +136,7 @@ export function resolveWikilinks(
 
     if (resolvedSlug) {
       outlinks.push(resolvedSlug);
-      const url = `/garden/${resolvedSlug}${anchor}`;
+      const url = `/notes/${resolvedSlug}${anchor}`;
       let resolvedDisplay = display;
       let displayFromBlockTitle = false;
 

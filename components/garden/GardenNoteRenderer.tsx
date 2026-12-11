@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { Box } from '@chakra-ui/react';
 import parse, { domToReact, type DOMNode, type Element } from 'html-react-parser';
+import { isNoteHref, normalizeNoteHref } from '../../lib/garden/paths';
 
 interface GardenNoteRendererProps {
   html: string;
@@ -14,10 +15,12 @@ export function GardenNoteRenderer({ html, onLinkClick }: GardenNoteRendererProp
       replace(domNode: DOMNode) {
         if (!(domNode as Element).attribs || (domNode as Element).name !== 'a') return;
         const node = domNode as Element;
-        const href = node.attribs?.href;
-        if (href?.startsWith('/garden')) {
+        const rawHref = node.attribs?.href;
+        if (isNoteHref(rawHref)) {
+          // Note HTML synced before the rename still says /garden/...
+          const href = normalizeNoteHref(rawHref);
           const { class: className } = node.attribs;
-          const slug = href.replace(/^\/garden\/?/, '');
+          const slug = href.replace(/^\/notes\/?/, '');
 
           // If an onLinkClick handler is provided, use it instead of Next.js navigation.
           if (onLinkClick) {
@@ -137,11 +140,6 @@ export function GardenNoteRenderer({ html, onLinkClick }: GardenNoteRendererProp
           bg: 'transparent',
           lineHeight: 1.65,
         },
-        // Theorem-like callouts use a serif body similar to standard math papers.
-        '.callout-definition, .callout-theorem, .callout-proposition, .callout-lemma, .callout-corollary, .callout-proof, .callout-axiom, .callout-remark': {
-          fontFamily: '"CMU Serif", "Times New Roman", Times, Georgia, serif',
-          fontSize: '1.02em',
-        },
         '.callout-definition': { borderLeftColor: 'orange.300' },
         '.callout-theorem': { borderLeftColor: 'green.600' },
         '.callout-proposition, .callout-prp': { borderLeftColor: 'green.700' },
@@ -159,11 +157,8 @@ export function GardenNoteRenderer({ html, onLinkClick }: GardenNoteRendererProp
         // Callout titles are emitted as real HTML in sync, so LaTeX can render.
         '.callout .callout-title': {
           display: 'block',
-          fontWeight: 700,
-          fontSize: '0.92em',
-          letterSpacing: '0.02em',
+          fontWeight: 600,
           mb: 1.5,
-          fontFamily: '"CMU Serif", "Times New Roman", Times, Georgia, serif',
         },
         '.callout > p:first-of-type': {
           mb: 2,

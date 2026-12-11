@@ -70,7 +70,7 @@ function Layout({ children }: PropsWithChildren) {
             <Navigation link="/">Home</Navigation>
             <Navigation link="/research">Research</Navigation>
             <Navigation link="/books">Bookshelf</Navigation>
-            <Navigation link="/garden">Garden</Navigation>
+            <Navigation link="/notes">Notes</Navigation>
           </VStack>
           <VStack align="flex-start">
             <Text fontWeight="bold" fontSize="smaller">
@@ -127,7 +127,7 @@ function Layout({ children }: PropsWithChildren) {
             <Navigation link="/">Home</Navigation>
             <Navigation link="/research">Research</Navigation>
             <Navigation link="/books">Bookshelf</Navigation>
-            <Navigation link="/garden">Garden</Navigation>
+            <Navigation link="/notes">Notes</Navigation>
             <ThemeToggleButton size="sm" />
           </HStack>
         </Flex>

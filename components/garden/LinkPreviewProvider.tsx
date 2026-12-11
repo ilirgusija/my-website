@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import type { GardenNoteData } from '../../lib/garden/index';
 import { LinkPreviewPopup } from './LinkPreviewPopup';
+import { NOTE_LINK_SELECTOR } from '../../lib/garden/paths';
 import { useRouter } from 'next/router';
 
 interface PopupEntry {
@@ -117,13 +118,13 @@ export function LinkPreviewProvider({ children }: { children: React.ReactNode })
     }, 80);
   }, [previewMode]);
 
-  // Hover previews for garden links in the base article
+  // Hover previews for note links in the base article
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     const parseGardenHref = (href: string) => {
-      const match = href.match(/^\/garden\/(.+)/);
+      const match = href.match(/^\/(?:notes|garden)\/(.+)/);
       if (!match) return null;
       const fullSlug = match[1];
       const anchorIdx = fullSlug.indexOf('#');
@@ -136,7 +137,7 @@ export function LinkPreviewProvider({ children }: { children: React.ReactNode })
 
     function handleMouseDown(e: MouseEvent) {
       const target = e.target as HTMLElement;
-      const link = target.closest('a[href^="/garden/"]') as HTMLAnchorElement | null;
+      const link = target.closest(NOTE_LINK_SELECTOR) as HTMLAnchorElement | null;
       if (!link || !container!.contains(link)) return;
       if (link.closest('[data-popup-layer]')) return;
 
@@ -168,7 +169,7 @@ export function LinkPreviewProvider({ children }: { children: React.ReactNode })
 
     function handleMouseOver(e: MouseEvent) {
       const target = e.target as HTMLElement;
-      const link = target.closest('a[href^="/garden/"]') as HTMLAnchorElement | null;
+      const link = target.closest(NOTE_LINK_SELECTOR) as HTMLAnchorElement | null;
       if (!link || !container!.contains(link)) return;
       if (link.closest('[data-popup-layer]')) return;
       if (previewMode === 'click') return;
@@ -204,7 +205,7 @@ export function LinkPreviewProvider({ children }: { children: React.ReactNode })
       const related = e.relatedTarget as HTMLElement | null;
       if (related?.closest?.('[data-popup-layer]')) return;
       const target = e.target as HTMLElement;
-      const link = target.closest('a[href^="/garden/"]') as HTMLAnchorElement | null;
+      const link = target.closest(NOTE_LINK_SELECTOR) as HTMLAnchorElement | null;
       if (link && hoveredLinkRef.current === link) {
         hoveredLinkRef.current = null;
       }
