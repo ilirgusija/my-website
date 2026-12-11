@@ -17,6 +17,7 @@ import {
     FormLabel,
 } from "@chakra-ui/react";
 import { Book } from "../lib/books";
+import { formatDate } from "../lib/formatDate";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { StarRating } from "./StarRating";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
@@ -159,7 +160,7 @@ export function PaginatedBooksList({ books, booksPerPage = 5 }: PaginatedBooksLi
                                         {book.author}
                                     </Text>
                                     <Text color="text.muted">
-                                        Read: {book.date}
+                                        Read: {formatDate(book.date) ?? book.date}
                                     </Text>
                                     <StarRating rating={book.rating} mt={1} mb={4} />
                                     <Box>

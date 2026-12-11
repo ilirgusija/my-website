@@ -36,12 +36,31 @@ function useIsPhone(): boolean | undefined {
 /** Phones get a vertical stack; wider screens keep the 3D shelf. */
 export function Bookshelf({ books }: BookshelfProps) {
   const isPhone = useIsPhone();
-  if (isPhone === undefined) return <Box minH="220px" />;
+  if (isPhone === undefined) return <Box minH={{ base: "220px", md: "300px", lg: "340px" }} />;
   return isPhone ? <BookStack books={books} /> : <DesktopShelf books={books} />;
 }
 
+// Large screens (Chakra lg, 62em and up) get bigger books than tablets.
+function useIsLarge(): boolean {
+  const [isLarge, setIsLarge] = React.useState(
+    () => window.matchMedia("(min-width: 62em)").matches
+  );
+  React.useEffect(() => {
+    const query = window.matchMedia("(min-width: 62em)");
+    const update = () => setIsLarge(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return isLarge;
+}
+
+// Room left and right of the books inside the scroller, so the first and last
+// spines aren't hidden under the arrow overlays.
+const EDGE_PAD = 56;
+
 function DesktopShelf({ books }: BookshelfProps) {
   const router = useRouter();
+  const isLarge = useIsLarge();
   const [bookIndex, setBookIndex] = React.useState(-1);
   // Whether there is more shelf to either side, which decides the arrows.
   const [atStart, setAtStart] = React.useState(true);
@@ -51,9 +70,10 @@ function DesktopShelf({ books }: BookshelfProps) {
   // shift+wheel all work. The arrows drive the same scroller.
   const viewportRef = React.useRef<HTMLDivElement>(null);
 
-  const width = 41.5;
-  const interBookGap = 4;
-  const height = 220;
+  const scale = isLarge ? 1.4 : 1.2;
+  const width = Math.round(41.5 * scale);
+  const interBookGap = isLarge ? 6 : 5;
+  const height = Math.round(220 * scale);
 
   const spineWidth = `${width}px`;
   const coverWidth = `${width * 4}px`;
@@ -104,9 +124,9 @@ function DesktopShelf({ books }: BookshelfProps) {
         updateEdges();
         return;
       }
-      const bookLeft = bookIndex * (width + interBookGap);
+      const bookLeft = EDGE_PAD + bookIndex * (width + interBookGap);
       const bookRight = bookLeft + width * 5;
-      const pad = 8;
+      const pad = EDGE_PAD + 24;
       let target = el.scrollLeft;
       if (target < bookRight + pad - el.clientWidth) target = bookRight + pad - el.clientWidth;
       if (target > bookLeft - pad) target = bookLeft - pad;
@@ -119,7 +139,7 @@ function DesktopShelf({ books }: BookshelfProps) {
     reveal();
     const t = setTimeout(reveal, 520);
     return () => clearTimeout(t);
-  }, [bookIndex, updateEdges]);
+  }, [bookIndex, updateEdges, width, interBookGap]);
 
   // Hovering an arrow with a mouse glides the shelf at a steady speed until
   // the pointer leaves or the shelf runs out. Time-based, one frame at a time,
@@ -172,33 +192,58 @@ function DesktopShelf({ books }: BookshelfProps) {
     },
   });
 
+  const arrowFade = (side: "left" | "right") =>
+    `linear-gradient(to ${side === "left" ? "right" : "left"}, var(--chakra-colors-bg-canvas) 35%, transparent)`;
+
+  const arrow = (direction: 1 | -1) => {
+    const hidden = direction === -1 ? atStart : atEnd;
+    return (
+      <Flex
+        position="absolute"
+        top={0}
+        bottom="18px"
+        {...(direction === -1 ? { left: 0 } : { right: 0 })}
+        width={`${EDGE_PAD + 16}px`}
+        align="center"
+        justify={direction === -1 ? "flex-start" : "flex-end"}
+        px="8px"
+        bg={arrowFade(direction === -1 ? "left" : "right")}
+        opacity={hidden ? 0 : 1}
+        pointerEvents={hidden ? "none" : "auto"}
+        transition="opacity 150ms"
+        zIndex={2}
+        cursor="pointer"
+        role="button"
+        aria-label={direction === -1 ? "Scroll shelf left" : "Scroll shelf right"}
+        {...arrowProps(direction)}
+      >
+        <Center
+          boxSize="40px"
+          borderRadius="full"
+          bg="bg.surface"
+          borderWidth="1px"
+          borderColor="border.subtle"
+          boxShadow="0 4px 14px rgba(40, 28, 16, 0.18)"
+          color="text.primary"
+          transition="transform 150ms"
+          _hover={{ transform: "scale(1.08)" }}
+        >
+          <Icon as={direction === -1 ? FaChevronLeft : FaChevronRight} boxSize={3.5} />
+        </Center>
+      </Flex>
+    );
+  };
+
   return (
     <>
-      <Box position="relative">
-        <Box
-          position="absolute"
-          left={{ base: "-28px", md: "-36px" }}
-          height="100%"
-          opacity={atStart ? 0 : 1}
-          pointerEvents={atStart ? "none" : "auto"}
-          transition="opacity 150ms"
-          zIndex={1}
-        >
-          <Center
-            role="button"
-            aria-label="Scroll shelf left"
-            borderRadius="md"
-            height="100%"
-            width="28px"
-            _hover={{ bg: "bg.surface" }}
-            borderRightRadius={{ base: 0, md: undefined }}
-            as="div"
-            cursor="pointer"
-            {...arrowProps(-1)}
-          >
-            <Icon as={FaChevronLeft} boxSize={3} />
-          </Center>
-        </Box>
+      {/* Wider than the text column: it spans the window (up to 1440px),
+          centred on the page, lined up with the top navigation bar. */}
+      <Box
+        position="relative"
+        ml={{ md: "calc(50% - min(50vw - 24px, 720px))" }}
+        width={{ md: "min(calc(100vw - 48px), 1440px)" }}
+      >
+        {arrow(-1)}
         <HStack
           alignItems="center"
           gap={`${interBookGap}px`}
@@ -206,6 +251,8 @@ function DesktopShelf({ books }: BookshelfProps) {
           overflowY="hidden"
           ref={viewportRef}
           onScroll={onScroll}
+          px={`${EDGE_PAD}px`}
+          pt="12px"
           sx={{
             scrollbarWidth: "none",
             "&::-webkit-scrollbar": { display: "none" },
@@ -279,7 +326,7 @@ function DesktopShelf({ books }: BookshelfProps) {
                     align="center"
                     justify="space-between"
                     height="100%"
-                    py="10px"
+                    py={`${Math.round(10 * scale)}px`}
                     overflow="hidden"
                     userSelect="none"
                     fontFamily={`"DM Sans", sans-serif`}
@@ -287,11 +334,11 @@ function DesktopShelf({ books }: BookshelfProps) {
                     <Heading
                       as="h2"
                       fontFamily="inherit"
-                      fontSize="11px"
+                      fontSize={isLarge ? "14px" : "12.5px"}
                       lineHeight="1.2"
                       letterSpacing="0"
                       style={{ writingMode: "vertical-rl" }}
-                      maxHeight={`${height - 70}px`}
+                      maxHeight={`${height - Math.round(70 * scale)}px`}
                       maxWidth={`${width - 6}px`}
                       overflow="hidden"
                     >
@@ -299,13 +346,13 @@ function DesktopShelf({ books }: BookshelfProps) {
                     </Heading>
                     <Box
                       as="span"
-                      fontSize="10px"
+                      fontSize={isLarge ? "12px" : "11px"}
                       opacity={0.85}
                       style={{ writingMode: "vertical-rl" }}
                       whiteSpace="nowrap"
                       overflow="hidden"
                       textOverflow="ellipsis"
-                      maxHeight="56px"
+                      maxHeight={`${Math.round(56 * scale)}px`}
                     >
                       {authorSurname(book.author)}
                     </Box>
@@ -371,32 +418,15 @@ function DesktopShelf({ books }: BookshelfProps) {
             );
           })}
         </HStack>
+        {/* The shelf the books stand on. */}
         <Box
-          position="absolute"
-          right={{ base: "-28px", md: "-36px" }}
-          pl="10px"
-          height="100%"
-          top={0}
-          opacity={atEnd ? 0 : 1}
-          pointerEvents={atEnd ? "none" : "auto"}
-          transition="opacity 150ms"
-          zIndex={1}
-        >
-          <Center
-            role="button"
-            aria-label="Scroll shelf right"
-            borderLeftRadius={{ base: 0, md: undefined }}
-            height="100%"
-            borderRadius="md"
-            width="28px"
-            _hover={{ bg: "bg.surface" }}
-            as="div"
-            cursor="pointer"
-            {...arrowProps(1)}
-          >
-            <Icon as={FaChevronRight} boxSize={3} />
-          </Center>
-        </Box>
+          height="18px"
+          mx="12px"
+          borderRadius="3px"
+          bg="linear-gradient(to bottom, #a8774c 0%, #8a5d38 35%, #6e4829 100%)"
+          boxShadow="inset 0 1px 0 rgba(255, 230, 200, 0.35), 0 12px 24px -8px rgba(30, 18, 8, 0.45)"
+        />
+        {arrow(1)}
       </Box>
     </>
   );
