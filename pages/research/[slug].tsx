@@ -1,162 +1,221 @@
-import { GetStaticProps, GetStaticPaths } from "next";
-import { Box, Heading, Container, VStack, HStack, Text, Badge, Link, Button, Icon, Alert, AlertIcon } from "@chakra-ui/react";
-import { getResearch, getAllResearchSlugs, Research } from "../../lib/research";
-import Layout from "../../components/Layout";
+import { GetStaticPaths, GetStaticProps } from "next";
+import Head from "next/head";
+import NextLink from "next/link";
+import {
+  Box,
+  Button,
+  Code,
+  Container,
+  Heading,
+  Icon,
+  Link,
+  Stack,
+  Text,
+  useClipboard,
+} from "@chakra-ui/react";
 import { NextSeo } from "next-seo";
+import { FiArrowLeft, FiCheck, FiCopy } from "react-icons/fi";
+import Layout from "../../components/Layout";
+import { PdfFirstPage } from "../../components/research/PdfFirstPage";
+import { PaperAbstract } from "../../components/research/PaperAbstract";
+import {
+  ArxivLine,
+  Authors,
+  CopyrightNotice,
+  DoiLine,
+  PaperLinks,
+  StatusBadge,
+  Venue,
+} from "../../components/research/PaperMeta";
+import { arxivAbsUrl, arxivPdfUrl } from "../../lib/arxiv";
+import { doiUrl } from "../../lib/crossref";
+import { getPaper, Paper, PAPERS, previewHref, previewPdf } from "../../lib/papers";
 import type { NextPageWithLayout } from "../_app";
-import { FiExternalLink, FiFileText, FiClock } from "react-icons/fi";
 
-interface ResearchPageProps {
-  research: Research;
+interface PaperPageProps {
+  paper: Paper;
 }
 
-function getStatusColor(status: Research["status"]): string {
-  switch (status) {
-    case "published":
-      return "green";
-    case "submitted":
-      return "yellow";
-    case "in-progress":
-      return "orange";
-    default:
-      return "gray";
+const SITE = "https://ilirgusija.com";
+
+function bibtex(p: Paper): string {
+  const year =
+    p.date?.slice(0, 4) || p.arxiv?.published?.slice(0, 4) || String(new Date().getFullYear());
+  const surname = (p.authors[0] ?? "paper")
+    .split(/\s+/)
+    .pop()!
+    .normalize("NFD")
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+  const word = p.title.toLowerCase().match(/[a-z]{3,}/)?.[0] ?? "";
+  const fields: [string, string | undefined][] = [
+    ["title", `{${p.title}}`],
+    ["author", p.authors.join(" and ")],
+  ];
+  if (p.bibType === "inproceedings") fields.push(["booktitle", p.venue]);
+  if (p.bibType === "article") {
+    fields.push(["journal", p.venue], ["volume", p.volume], ["number", p.issue]);
   }
-}
-
-function getStatusLabel(status: Research["status"]): string {
-  switch (status) {
-    case "published":
-      return "Published";
-    case "submitted":
-      return "Submitted";
-    case "in-progress":
-      return "Work in Progress";
-    default:
-      return status;
+  if (p.bibType !== "misc") fields.push(["pages", p.pages?.replace(/-+/, "--")]);
+  fields.push(["year", year]);
+  if (p.arxiv) {
+    fields.push(["eprint", p.arxiv.id], ["archivePrefix", "arXiv"]);
+    fields.push(["primaryClass", p.arxiv.primaryCategory]);
   }
+  fields.push(["doi", p.doi]);
+  fields.push(["url", p.doi ? doiUrl(p.doi) : p.arxiv ? arxivAbsUrl(p.arxiv.id) : undefined]);
+  const body = fields
+    .filter((f): f is [string, string] => !!f[1])
+    .map(([k, v]) => `  ${k} = {${v}}`)
+    .join(",\n");
+  return `@${p.bibType}{${surname}${year}${word},\n${body}\n}`;
 }
 
-function formatDate(dateString?: string): string {
-  if (!dateString) return "N/A";
-  const date = new Date(dateString);
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
-const ResearchPage: NextPageWithLayout<ResearchPageProps> = ({ research }) => {
-  const isInProgress = research.status === "in-progress";
+const PaperPage: NextPageWithLayout<PaperPageProps> = ({ paper }) => {
+  const cite = bibtex(paper);
+  const { hasCopied, onCopy } = useClipboard(cite);
+  const preview = previewPdf(paper);
+  const pdfUrl = paper.pdf
+    ? SITE + paper.pdf
+    : paper.arxiv
+      ? arxivPdfUrl(paper.arxiv.id)
+      : null;
 
   return (
     <>
-      <NextSeo
-        title={research.title}
-        description={research.abstract}
-      />
+      <NextSeo title={paper.title} description={(paper.abstract || paper.title).slice(0, 300)} />
+      <Head>
+        {/* Google Scholar reads these. */}
+        <meta name="citation_title" content={paper.title} />
+        {paper.authors.map((a) => (
+          <meta key={a} name="citation_author" content={a} />
+        ))}
+        {paper.date && (
+          <meta
+            name="citation_publication_date"
+            content={paper.date.slice(0, 10).replace(/-/g, "/")}
+          />
+        )}
+        {paper.venue && paper.bibType === "inproceedings" && (
+          <meta name="citation_conference_title" content={paper.venue} />
+        )}
+        {paper.venue && paper.bibType === "article" && (
+          <meta name="citation_journal_title" content={paper.venue} />
+        )}
+        {paper.doi && <meta name="citation_doi" content={paper.doi} />}
+        {paper.arxiv && <meta name="citation_arxiv_id" content={paper.arxiv.id} />}
+        {pdfUrl && <meta name="citation_pdf_url" content={pdfUrl} />}
+      </Head>
       <Container maxW="900px" px={{ base: 4, md: 6 }}>
-        <VStack align="stretch" spacing={6} py={8}>
-          {isInProgress && (
-            <Alert status="info" borderRadius="md">
-              <AlertIcon />
-              This is ongoing research work. Results and conclusions may change as the work progresses.
-            </Alert>
+        <Stack spacing={6} py={{ base: 4, md: 8 }}>
+          <Link
+            as={NextLink}
+            href="/research"
+            fontSize="sm"
+            color="text.muted"
+            display="inline-flex"
+            alignItems="center"
+            gap={1}
+            alignSelf="flex-start"
+          >
+            <Icon as={FiArrowLeft} /> Research
+          </Link>
+
+          <Stack spacing={3}>
+            <Box>
+              <StatusBadge paper={paper} />
+            </Box>
+            <Heading as="h1" size="xl" lineHeight="short">
+              {paper.title}
+            </Heading>
+            <Authors authors={paper.authors} fontSize="lg" />
+            <Venue paper={paper} />
+            <ArxivLine paper={paper} />
+            <DoiLine paper={paper} />
+            {paper.arxiv?.journalRef && (
+              <Text fontSize="sm" color="text.muted">
+                Journal reference: {paper.arxiv.journalRef}
+              </Text>
+            )}
+            {paper.arxiv?.comment && (
+              <Text fontSize="sm" color="text.muted">
+                {paper.arxiv.comment}
+              </Text>
+            )}
+            <Box pt={1}>
+              <PaperLinks paper={paper} size="md" />
+            </Box>
+            <CopyrightNotice paper={paper} />
+          </Stack>
+
+          {paper.abstract && (
+            <Box>
+              <Heading as="h2" size="md" mb={3}>
+                Abstract
+              </Heading>
+              <PaperAbstract text={paper.abstract} fontSize="md" />
+            </Box>
           )}
 
-          <VStack align="stretch" spacing={4}>
-            <HStack justify="space-between" align="flex-start" flexWrap="wrap">
-              <Heading size="xl" flex={1}>
-                {research.title}
-              </Heading>
-              <Badge colorScheme={getStatusColor(research.status)} fontSize="md" px={3} py={1}>
-                {getStatusLabel(research.status)}
-              </Badge>
-            </HStack>
-
-            <Text fontSize="lg" color="text.muted" fontStyle="italic">
-              {(research.authors ?? []).join(", ")}
-            </Text>
-
-            {research.lastUpdated && (
-              <HStack spacing={2} fontSize="sm" color="text.muted">
-                <Icon as={FiClock} boxSize={4} />
-                <Text>Last updated: {formatDate(research.lastUpdated)}</Text>
-              </HStack>
-            )}
-          </VStack>
+          {preview && (
+            <PdfFirstPage
+              src={preview}
+              title={paper.title}
+              href={previewHref(paper, true)}
+              label={paper.pdf || !paper.arxiv ? "PDF" : `arXiv:${paper.arxiv.id}`}
+              full
+              w="100%"
+              maxW="420px"
+            />
+          )}
 
           <Box>
-            <Heading size="md" mb={3}>
-              Abstract
-            </Heading>
-            <Text fontSize="md" color="text.primary" lineHeight="tall">
-              {research.abstract}
-            </Text>
-          </Box>
-
-          <HStack spacing={4} pt={4}>
-            {research.pdfUrl && (
+            <Stack direction="row" justify="space-between" align="center" mb={2}>
+              <Heading as="h2" size="md">
+                Cite
+              </Heading>
               <Button
-                as={Link}
-                href={`/api/research/pdf-proxy?url=${encodeURIComponent(research.pdfUrl)}`}
-                isExternal
-                colorScheme="orange"
-                leftIcon={<Icon as={FiFileText} />}
-                size="lg"
-              >
-                View Full PDF
-              </Button>
-            )}
-            {research.arxivId && (
-              <Button
-                as={Link}
-                href={`https://arxiv.org/abs/${research.arxivId}`}
-                isExternal
+                size="sm"
                 variant="outline"
-                leftIcon={<Icon as={FiExternalLink} />}
-                size="lg"
+                onClick={onCopy}
+                leftIcon={<Icon as={hasCopied ? FiCheck : FiCopy} />}
               >
-                View on arXiv
+                {hasCopied ? "Copied" : "Copy BibTeX"}
               </Button>
-            )}
-          </HStack>
-        </VStack>
+            </Stack>
+            <Code
+              as="pre"
+              display="block"
+              whiteSpace="pre-wrap"
+              wordBreak="break-word"
+              fontSize="xs"
+              p={4}
+              borderRadius="md"
+              bg="bg.surface"
+              color="text.primary"
+              borderWidth="1px"
+              borderColor="border.subtle"
+            >
+              {cite}
+            </Code>
+          </Box>
+        </Stack>
       </Container>
     </>
   );
 };
 
-ResearchPage.getLayout = (page) => <Layout>{page}</Layout>;
+PaperPage.getLayout = (page) => <Layout>{page}</Layout>;
 
-export default ResearchPage;
+export default PaperPage;
 
-export const getStaticPaths: GetStaticPaths = async () => {
-  const slugs = await getAllResearchSlugs();
-  const paths = slugs.map((slug) => ({
-    params: { slug },
-  }));
+export const getStaticPaths: GetStaticPaths = async () => ({
+  paths: PAPERS.map((p) => ({ params: { slug: p.slug } })),
+  fallback: "blocking",
+});
 
-  return {
-    paths,
-    fallback: "blocking",
-  };
-};
-
-export const getStaticProps: GetStaticProps = async ({ params }) => {
-  const slug = params?.slug as string;
-  const research = await getResearch(slug);
-
-  if (!research) {
-    return {
-      notFound: true,
-    };
-  }
-
-  return {
-    props: {
-      research,
-    },
-    revalidate: 3600,
-  };
+export const getStaticProps: GetStaticProps<PaperPageProps> = async ({ params }) => {
+  const paper = await getPaper(String(params?.slug ?? ""));
+  if (!paper) return { notFound: true, revalidate: 3600 };
+  return { props: { paper }, revalidate: 3600 };
 };
