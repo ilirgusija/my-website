@@ -11,6 +11,7 @@ import {
     MenuGroup,
     Icon,
     useColorModeValue,
+    useDisclosure,
 } from '@chakra-ui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -52,6 +53,8 @@ function NavLink({
  * Same nav as Layout but uses full viewport width for the stacking area.
  */
 export function GardenLayout({ children }: PropsWithChildren) {
+  // The links in the phone menu aren't menu items, so close it ourselves on tap.
+  const navMenu = useDisclosure();
     return (
         <Box position="relative" minH="100vh">
             {/* Desktop sidebar nav */}
@@ -116,7 +119,7 @@ export function GardenLayout({ children }: PropsWithChildren) {
                 px={4}
             >
                 <HStack spacing={2}>
-                    <Menu>
+                    <Menu isOpen={navMenu.isOpen} onOpen={navMenu.onOpen} onClose={navMenu.onClose}>
                     <MenuButton
                         as={IconButton}
                         aria-label="Options"
@@ -125,7 +128,7 @@ export function GardenLayout({ children }: PropsWithChildren) {
                         size="sm"
                         borderColor="border.subtle"
                     />
-                    <MenuList>
+                    <MenuList onClick={navMenu.onClose}>
                         <MenuGroup title="NAVIGATION">
                             <VStack align="flex-start" px={4} spacing={3} mb={4}>
                                 <NavLink link="/">Home</NavLink>

@@ -13,6 +13,7 @@ import {
   Icon,
   MenuGroup,
   useColorModeValue,
+  useDisclosure,
 } from "@chakra-ui/react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -52,6 +53,8 @@ function Navigation({
 }
 
 function Layout({ children }: PropsWithChildren) {
+  // The links in the phone menu aren't menu items, so close it ourselves on tap.
+  const navMenu = useDisclosure();
   return (
     <Container
       position="relative"
@@ -127,7 +130,7 @@ function Layout({ children }: PropsWithChildren) {
           px={4}
         >
           <HStack spacing={2}>
-            <Menu>
+            <Menu isOpen={navMenu.isOpen} onOpen={navMenu.onOpen} onClose={navMenu.onClose}>
             <MenuButton
               as={IconButton}
               aria-label="Options"
@@ -136,7 +139,7 @@ function Layout({ children }: PropsWithChildren) {
               size="sm"
               borderColor="border.subtle"
             />
-            <MenuList>
+            <MenuList onClick={navMenu.onClose}>
               <MenuGroup title="NAVIGATION">
                 <VStack align="flex-start" px={4} spacing={3} mb={4}>
                   <Navigation link="/">Home</Navigation>
