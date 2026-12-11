@@ -13,12 +13,25 @@ import React from "react";
 import { Book } from "../lib/books";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { useRouter } from "next/router";
+import { BookStack } from "./BookStack";
+import { PAPER_TEXTURE } from "./paperTexture";
 
 interface BookshelfProps {
   books: Book[];
 }
 
+/** Phones get a vertical stack; wider screens keep the 3D shelf. */
 export function Bookshelf({ books }: BookshelfProps) {
+  const isMobile = useBreakpointValue({ base: true, md: false }, { ssr: false });
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+
+  // The static HTML can't know the screen width, so pick a layout after load.
+  if (!mounted || isMobile === undefined) return <Box minH="220px" />;
+  return isMobile ? <BookStack books={books} /> : <DesktopShelf books={books} />;
+}
+
+function DesktopShelf({ books }: BookshelfProps) {
   const router = useRouter();
   const [bookIndex, setBookIndex] = React.useState(-1);
   const [scroll, setScroll] = React.useState(0);
@@ -188,33 +201,6 @@ export function Bookshelf({ books }: BookshelfProps) {
 
   return (
     <>
-      <svg
-        style={{
-          position: "absolute",
-          inset: 0,
-          visibility: "hidden",
-        }}
-      >
-        <defs>
-          <filter id="paper" x="0%" y="0%" width="100%" height="100%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.9"
-              numOctaves="8"
-              result="noise"
-            />
-            <feDiffuseLighting
-              in="noise"
-              lightingColor="white"
-              surfaceScale="1"
-              result="diffLight"
-            >
-              <feDistantLight azimuth="45" elevation="35" />
-            </feDiffuseLighting>
-          </filter>
-        </defs>
-      </svg>
-
       <Box position="relative" ref={bookshelfRef}>
         <Box
           position="absolute"
@@ -284,6 +270,7 @@ export function Bookshelf({ books }: BookshelfProps) {
                   width={spineWidth}
                   height={bookHeight}
                   flexShrink={0}
+                  position="relative"
                   transformOrigin="right"
                   backgroundColor={book.spineColor}
                   color={book.textColor}
@@ -299,14 +286,14 @@ export function Bookshelf({ books }: BookshelfProps) {
                   <span
                     style={{
                       pointerEvents: "none",
-                      position: "fixed",
+                      position: "absolute",
                       top: 0,
                       left: 0,
                       zIndex: 50,
                       height: bookHeight,
                       width: spineWidth,
                       opacity: 0.4,
-                      filter: "url(#paper)",
+                      backgroundImage: PAPER_TEXTURE,
                     }}
                   />
                   <Heading
@@ -341,14 +328,14 @@ export function Bookshelf({ books }: BookshelfProps) {
                   <span
                     style={{
                       pointerEvents: "none",
-                      position: "fixed",
+                      position: "absolute",
                       top: 0,
                       right: 0,
                       zIndex: 50,
                       height: bookHeight,
                       width: coverWidth,
                       opacity: 0.4,
-                      filter: "url(#paper)",
+                      backgroundImage: PAPER_TEXTURE,
                     }}
                   />
                   <span
@@ -377,7 +364,7 @@ export function Bookshelf({ books }: BookshelfProps) {
                       const target = e.target as HTMLImageElement;
                       target.src = '/books/null.jpg';
                     }}
-                    crossOrigin="anonymous"
+                    decoding="async"
                   />
                 </Box>
               </button>

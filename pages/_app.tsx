@@ -58,6 +58,10 @@ const theme = extendTheme(
           default: "#365f3a",
           _dark: "#d8a56a",
         },
+        "accent.star": {
+          default: "#b07d2b",
+          _dark: "#d8a56a",
+        },
         "accent.linkHover": {
           default: "#2c4f30",
           _dark: "#e6bd8b",
