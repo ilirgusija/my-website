@@ -77,13 +77,14 @@ export function MarkdownRenderer({ children }: MarkdownRendererProps) {
                 code: ({ children, className }) => {
                     const isInline = !className;
                     return isInline ? (
-                        <Code fontSize="0.875em" px={1} py={0.5} bg="gray.100" borderRadius="sm">
+                        <Code fontSize="0.875em" px={1} py={0.5} bg="bg.surface" color="text.primary" borderRadius="sm">
                             {children}
                         </Code>
                     ) : (
                         <Box
                             as="pre"
-                            bg="gray.50"
+                            bg="bg.surface"
+                            color="text.primary"
                             p={4}
                             borderRadius="md"
                             overflowX="auto"
@@ -103,11 +104,12 @@ export function MarkdownRenderer({ children }: MarkdownRendererProps) {
                     <Box
                         as="blockquote"
                         borderLeft="4px solid"
-                        borderColor="gray.300"
+                        borderColor="accent.link"
                         pl={4}
                         py={2}
                         my={4}
-                        bg="gray.50"
+                        bg="bg.surface"
+                        color="text.primary"
                         borderRadius="md"
                         fontStyle="italic"
                     >
@@ -131,7 +133,7 @@ export function MarkdownRenderer({ children }: MarkdownRendererProps) {
 
                 // Custom horizontal rule component
                 hr: () => (
-                    <Divider my={4} borderColor="gray.300" />
+                    <Divider my={4} borderColor="border.subtle" />
                 ),
             }}
         >
