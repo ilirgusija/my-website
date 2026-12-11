@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { FiExternalLink, FiFileText, FiGlobe } from "react-icons/fi";
 import { arxivAbsUrl, arxivHtmlUrl, arxivPdfUrl } from "../../lib/arxiv";
 import { doiUrl } from "../../lib/crossref";
+import { formatDate } from "../../lib/formatDate";
 import type { Paper, PaperStatus } from "../../lib/papers";
 
 const OWNER = "Ilir Gusija";
@@ -12,18 +13,6 @@ export const STATUS: Record<PaperStatus, { label: string; scheme: string }> = {
   "under-review": { label: "Under review", scheme: "yellow" },
   published: { label: "Published", scheme: "green" },
 };
-
-export function formatDate(iso?: string): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 export function StatusBadge({ paper }: { paper: Paper }) {
   const s = STATUS[paper.status];
@@ -64,7 +53,7 @@ export function Authors({ authors, ...rest }: { authors: string[] } & TextProps)
   );
 }
 
-/** "arXiv:2604.21693 [cs.RO] · v2 · Submitted Apr 23, 2026 · Revised Jun 2, 2026" */
+/** "arXiv:2604.21693 [cs.RO] · v2 · Submitted 23 April 2026 · Revised 2 June 2026" */
 export function ArxivLine({ paper, ...rest }: { paper: Paper } & TextProps) {
   const ax = paper.arxiv;
   if (!ax) return null;
@@ -90,10 +79,10 @@ export function ArxivLine({ paper, ...rest }: { paper: Paper } & TextProps) {
   );
 }
 
-/** "DOI: 10.1109/CDC.2026.1234567 · Dec 2026" */
+/** "DOI: 10.1109/CDC.2026.1234567 · December 2026" */
 export function DoiLine({ paper, ...rest }: { paper: Paper } & TextProps) {
   if (!paper.doi) return null;
-  const when = paper.arxiv ? null : formatPartialDate(paper.date);
+  const when = paper.arxiv ? null : formatDate(paper.date);
   return (
     <Text fontSize="sm" color="text.muted" {...rest}>
       <Box as="span" color="accent.sage">
@@ -105,21 +94,6 @@ export function DoiLine({ paper, ...rest }: { paper: Paper } & TextProps) {
       {when ? ` · ${when}` : ""}
     </Text>
   );
-}
-
-/** "2026", "Dec 2026" or "Dec 3, 2026" depending on how much of the date is known. */
-export function formatPartialDate(d?: string): string | null {
-  if (!d) return null;
-  const [y, m, day] = d.split("-");
-  if (!m) return y;
-  const dt = new Date(Date.UTC(+y, +m - 1, day ? +day : 1));
-  if (isNaN(dt.getTime())) return y;
-  return dt.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    ...(day ? { day: "numeric" } : {}),
-    timeZone: "UTC",
-  });
 }
 
 const COPYRIGHT_TEXT: Record<NonNullable<Paper["copyright"]>, (year: string) => string> = {

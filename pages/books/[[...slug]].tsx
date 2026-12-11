@@ -11,6 +11,7 @@ import { GetStaticPropsContext } from "next";
 import Layout from "../../components/Layout";
 import { Prose } from "@nikolovlazar/chakra-ui-prose";
 import { Book, getAllBooks, getBookSlugsOnly, getBook, Content } from "../../lib/books";
+import { formatDate } from "../../lib/formatDate";
 import { Bookshelf } from "../../components/Bookshelf";
 import { NextSeo } from "next-seo";
 import type { NextPageWithLayout } from "../_app";
@@ -31,10 +32,10 @@ const Books: NextPageWithLayout<BooksProps> = ({ books, book, highlights = [] }:
             <>
                 <NextSeo
                     title={book.metadata.title}
-                    description={`By: ${book.metadata.author} - Read: ${book.metadata.date} - Rating: ${formatRating(book.metadata.rating)}`}
+                    description={`By: ${book.metadata.author} - Read: ${formatDate(book.metadata.date) ?? book.metadata.date} - Rating: ${formatRating(book.metadata.rating)}`}
                     openGraph={{
                         title: book.metadata.title,
-                        description: `By: ${book.metadata.author} - Read: ${book.metadata.date} - Rating: ${formatRating(book.metadata.rating)}`,
+                        description: `By: ${book.metadata.author} - Read: ${formatDate(book.metadata.date) ?? book.metadata.date} - Rating: ${formatRating(book.metadata.rating)}`,
                     }}
                 />
                 <Stack spacing={3}>
@@ -42,7 +43,7 @@ const Books: NextPageWithLayout<BooksProps> = ({ books, book, highlights = [] }:
                         <VStack align="flex-start" flexGrow={1}>
                             <Heading size="xl">{book.metadata.title}</Heading>
                             <Text color="text.muted" fontSize="xl">
-                                By: {book.metadata.author} - Read: {book.metadata.date}
+                                By: {book.metadata.author} - Read: {formatDate(book.metadata.date) ?? book.metadata.date}
                             </Text>
                             <StarRating rating={book.metadata.rating} size="20px" />
                         </VStack>

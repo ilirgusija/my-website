@@ -2,6 +2,7 @@ import { Box, Button, Flex, Heading, Image, Text } from "@chakra-ui/react";
 import React from "react";
 import { useRouter } from "next/router";
 import { Book } from "../lib/books";
+import { formatDate } from "../lib/formatDate";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { StarRating } from "./StarRating";
 import { PAPER_TEXTURE } from "./paperTexture";
@@ -193,7 +194,7 @@ export function BookStack({ books }: BookStackProps) {
                                         </Text>
                                         <StarRating rating={book.rating} size="18px" mt={2} />
                                         <Text color="text.muted" fontSize="sm" mt={1}>
-                                            Read {book.date}
+                                            Read {formatDate(book.date) ?? book.date}
                                         </Text>
                                     </Box>
                                 </Flex>
