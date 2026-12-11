@@ -66,6 +66,15 @@ export interface PaperEntry {
 }
 
 export const PAPERS: PaperEntry[] = [
+  // THROWAWAY TEST ENTRY (test branch only): DOI + self-hosted PDF, no arXiv id,
+  // no title, so Crossref has to fill it in.
+  {
+    slug: "doi-test",
+    status: "published",
+    doi: "10.1109/CDC.2009.5399753",
+    pdf: "/papers/test-accepted.pdf",
+    copyright: "ieee",
+  },
   {
     arxivId: "2604.21693",
     slug: "slam-stochastic-control",
