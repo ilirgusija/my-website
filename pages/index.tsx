@@ -24,9 +24,8 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
   // Research interests - can be moved to a config file later
   const researchInterests = [
     "Stochastic Control",
-    "SLAM and State Estimation",
-    "Belief Space Planning",
-    "Safe Learning and Controls",
+    "State Estimation",
+    "Variational Inference",
   ];
 
   // About me content - can be moved to a config file or CMS later
