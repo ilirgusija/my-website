@@ -21,6 +21,11 @@ export function BookHighlights({ highlights }: { highlights: Highlight[] }) {
                     pl={4}
                 >
                     <Text whiteSpace="pre-line">{h.text}</Text>
+                    {h.page && (
+                        <Text color="text.muted" fontSize="sm" mt={1}>
+                            p. {h.page}
+                        </Text>
+                    )}
                 </Box>
             ))}
             {highlights.length > INITIAL_COUNT && (

@@ -11,12 +11,16 @@ import type { Book } from "./books";
 export interface Highlight {
     id: number;
     text: string;
+    // Only set for highlights Readwise locates by page (books entered by hand).
+    // Kindle locations and Bookwise offsets aren't page numbers, so they're left out.
+    page?: number;
 }
 
 interface ExportHighlight {
     id: number;
     text: string;
     location: number | null;
+    location_type?: string | null;
     tags: { name: string }[];
     is_deleted?: boolean;
     is_discard?: boolean;
@@ -166,7 +170,12 @@ export async function getBookHighlights(book: Book): Promise<Highlight[]> {
             const key = normalize(text);
             if (seen.has(key)) continue;
             seen.add(key);
-            highlights.push({ id: h.id, text });
+            highlights.push({
+                id: h.id,
+                text,
+                // Spread so a missing page is omitted: getStaticProps can't serialize undefined.
+                ...(h.location_type === "page" && h.location ? { page: h.location } : {}),
+            });
         }
     }
     return highlights;
