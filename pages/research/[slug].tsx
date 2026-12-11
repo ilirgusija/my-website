@@ -25,6 +25,7 @@ import {
   DoiLine,
   PaperLinks,
   StatusBadge,
+  Venue,
 } from "../../components/research/PaperMeta";
 import { arxivAbsUrl, arxivPdfUrl } from "../../lib/arxiv";
 import { doiUrl } from "../../lib/crossref";
@@ -128,6 +129,7 @@ const PaperPage: NextPageWithLayout<PaperPageProps> = ({ paper }) => {
               {paper.title}
             </Heading>
             <Authors authors={paper.authors} fontSize="lg" />
+            <Venue paper={paper} />
             <ArxivLine paper={paper} />
             <DoiLine paper={paper} />
             {paper.arxiv?.journalRef && (

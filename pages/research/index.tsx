@@ -20,7 +20,7 @@ const ResearchPage: NextPageWithLayout<ResearchPageProps> = ({ papers }) => {
             Research
           </Heading>
           <Text color="text.muted" mb={6}>
-            Papers and preprints. Details and previews come straight from arXiv.
+            Papers and preprints.
           </Text>
           {papers.length === 0 ? (
             <Text color="text.muted" fontStyle="italic">
