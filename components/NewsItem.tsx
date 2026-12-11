@@ -1,20 +1,10 @@
 import { Box, Text, Link, HStack, Icon } from "@chakra-ui/react";
 import { NewsItem as NewsItemType } from "../lib/news";
+import { formatDate } from "../lib/formatDate";
 import { FiExternalLink } from "react-icons/fi";
 
 interface NewsItemProps {
   item: NewsItemType;
-}
-
-function formatDate(dateString: string): string {
-  // Parse date as local date (not UTC) to avoid timezone issues
-  // If dateString is "YYYY-MM-DD", parse it as local date
-  const [year, month, day] = dateString.split("-").map(Number);
-  const date = new Date(year, month - 1, day); // month is 0-indexed
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-  });
 }
 
 export function NewsItem({ item }: NewsItemProps) {

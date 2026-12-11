@@ -1,5 +1,6 @@
 import { VStack, Box, Text, Link, HStack, Icon } from "@chakra-ui/react";
 import { NewsItem } from "../lib/news";
+import { formatDate } from "../lib/formatDate";
 import { FiExternalLink, FiAward, FiBook, FiMic, FiBriefcase, FiInfo } from "react-icons/fi";
 
 interface NewsTimelineProps {
@@ -34,19 +35,6 @@ function getTypeLabel(type: NewsItem["type"]): string {
     default:
       return "News";
   }
-}
-
-function formatDate(dateString: string | undefined): string {
-  if (!dateString) return "";
-  // Parse date as local date (not UTC) to avoid timezone issues
-  // If dateString is "YYYY-MM-DD", parse it as local date
-  const [year, month, day] = dateString.split("-").map(Number);
-  const date = new Date(year, month - 1, day); // month is 0-indexed
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
 }
 
 export function NewsTimeline({ items }: NewsTimelineProps) {
