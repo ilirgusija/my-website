@@ -139,12 +139,12 @@ export function PDFPreview({ pdfUrl, title, width = "100%", height = "400px" }: 
       width={width}
       height={height}
       borderWidth="1px"
-      borderColor="gray.200"
+      borderColor="border.subtle"
       borderRadius="md"
       overflow="hidden"
-      bg="gray.50"
+      bg="bg.surface"
       _hover={{
-        borderColor: "blue.300",
+        borderColor: "accent.link",
         shadow: "md",
       }}
       transition="all 0.2s"
@@ -160,12 +160,12 @@ export function PDFPreview({ pdfUrl, title, width = "100%", height = "400px" }: 
           inset={0}
           align="center"
           justify="center"
-          bg="gray.50"
+          bg="bg.surface"
           zIndex={1}
         >
           <Flex direction="column" align="center" gap={2}>
-            <Icon as={FiFileText} boxSize={8} color="gray.400" />
-            <Text fontSize="sm" color="gray.500">
+            <Icon as={FiFileText} boxSize={8} color="text.muted" />
+            <Text fontSize="sm" color="text.muted">
               Loading preview...
             </Text>
           </Flex>
@@ -214,17 +214,17 @@ export function PDFPreview({ pdfUrl, title, width = "100%", height = "400px" }: 
           inset={0}
           align="center"
           justify="center"
-          bg="gray.50"
+          bg="bg.surface"
           zIndex={1}
           direction="column"
           gap={2}
           p={4}
         >
-          <Icon as={FiFileText} boxSize={8} color="gray.400" />
-          <Text fontSize="sm" color="gray.500" textAlign="center">
+          <Icon as={FiFileText} boxSize={8} color="text.muted" />
+          <Text fontSize="sm" color="text.muted" textAlign="center">
             Preview unavailable
           </Text>
-          <Text fontSize="xs" color="gray.400" textAlign="center">
+          <Text fontSize="xs" color="text.muted" textAlign="center">
             Click to open PDF
           </Text>
         </Flex>

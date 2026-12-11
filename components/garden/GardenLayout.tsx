@@ -4,19 +4,16 @@ import {
     VStack,
     HStack,
     Text,
-    Menu,
-    MenuButton,
-    IconButton,
-    MenuList,
-    MenuGroup,
     Icon,
     useColorModeValue,
 } from '@chakra-ui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { PropsWithChildren } from 'react';
-import { FiMenu, FiGithub, FiLinkedin, FiMail } from 'react-icons/fi';
+import { FiGithub, FiLinkedin, FiMail } from 'react-icons/fi';
 import { ThemeToggleButton } from '../ThemeToggleButton';
+import { useEmailHref } from "../../lib/useEmailHref";
+import { PhoneTabBar, TAB_BAR_CLEARANCE } from "../PhoneTabBar";
 
 function NavLink({
     link,
@@ -52,6 +49,7 @@ function NavLink({
  * Same nav as Layout but uses full viewport width for the stacking area.
  */
 export function GardenLayout({ children }: PropsWithChildren) {
+  const emailHref = useEmailHref();
     return (
         <Box position="relative" minH="100vh">
             {/* Desktop sidebar nav */}
@@ -88,7 +86,7 @@ export function GardenLayout({ children }: PropsWithChildren) {
                                 <Text>LinkedIn</Text>
                             </HStack>
                         </Link>
-                        <Link href="mailto:ilir.gusija@queensu.ca" target="_blank">
+                        <Link href={emailHref} target="_blank">
                             <HStack color="text.muted" _hover={{ color: "text.primary" }}>
                                 <Icon as={FiMail} boxSize={4} />
                                 <Text>Email</Text>
@@ -97,60 +95,6 @@ export function GardenLayout({ children }: PropsWithChildren) {
                     </VStack>
                     <ThemeToggleButton />
                 </VStack>
-            </Flex>
-
-            {/* Mobile hamburger */}
-            <Flex
-                justify="space-between"
-                position="fixed"
-                top={0}
-                display={{ base: 'flex', md: 'none' }}
-                height={12}
-                zIndex={50}
-                left={0}
-                width="100%"
-                align="center"
-                borderBottom="1px solid"
-                borderBottomColor="border.subtle"
-                bg="bg.canvas"
-                px={4}
-            >
-                <HStack spacing={2}>
-                    <Menu>
-                    <MenuButton
-                        as={IconButton}
-                        aria-label="Options"
-                        icon={<Icon as={FiMenu} boxSize={4} />}
-                        variant="outline"
-                        size="sm"
-                        borderColor="border.subtle"
-                    />
-                    <MenuList>
-                        <MenuGroup title="NAVIGATION">
-                            <VStack align="flex-start" px={4} spacing={3} mb={4}>
-                                <NavLink link="/">Home</NavLink>
-                                <NavLink link="/research">Research</NavLink>
-                                <NavLink link="/books">Bookshelf</NavLink>
-                                <NavLink link="/garden">Garden</NavLink>
-                            </VStack>
-                        </MenuGroup>
-                        <MenuGroup title="FIND ME ON">
-                            <VStack align="flex-start" px={4} spacing={3} mb={2}>
-                                <NavLink link="https://github.com/ilirgusija" isExternal>
-                                    GitHub
-                                </NavLink>
-                                <NavLink link="https://linkedin.com/in/ilir-gusija" isExternal>
-                                    LinkedIn
-                                </NavLink>
-                                <NavLink link="mailto:ilir.gusija@queensu.ca" isExternal>
-                                    Email
-                                </NavLink>
-                            </VStack>
-                        </MenuGroup>
-                    </MenuList>
-                    </Menu>
-                    <ThemeToggleButton size="sm" />
-                </HStack>
             </Flex>
 
             {/* Tablet nav bar */}
@@ -180,13 +124,15 @@ export function GardenLayout({ children }: PropsWithChildren) {
 
             {/* Content area — constrained width for readability */}
             <Box
-                pt={{ base: 14, md: 16, lg: 6 }}
+                pt={{ base: 6, md: 16, lg: 6 }}
+                pb={{ base: TAB_BAR_CLEARANCE, md: 0 }}
                 pl={{ base: 0, lg: '180px' }}
                 minH="100vh"
                 maxW={{ lg: '1000px' }}
             >
                 {children}
             </Box>
+            <PhoneTabBar />
         </Box>
     );
 }

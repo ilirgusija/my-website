@@ -1,6 +1,7 @@
 import { devBooks } from "./dev-data";
 import dotenv from "dotenv";
 import { getSupabaseClient, hasSupabaseConfig } from "./supabase-garden";
+import { normalizeAuthor } from "./bookText";
 dotenv.config({ path: ".env.development.local" });
 dotenv.config({ path: ".env.local" });
 
@@ -35,7 +36,7 @@ function rowToBook(row: LibraryBookRow): Book {
     return {
         ISBN: row.isbn,
         title: row.title,
-        author: row.author,
+        author: normalizeAuthor(row.author),
         date: row.finished_date,
         rating: row.rating,
         coverImage: `/api/books/cover/${encodedIsbn}`,

@@ -5,6 +5,7 @@ import { Prose, withProse } from "@nikolovlazar/chakra-ui-prose";
 import Layout from "../components/Layout";
 import { ReactElement, ReactNode } from "react";
 import { DefaultSeo } from "next-seo";
+import Head from "next/head";
 import React from "react";
 import { useRouter } from "next/router";
 import { Lora } from "next/font/google";
@@ -36,31 +37,45 @@ const theme = extendTheme(
       colors: {
         "bg.canvas": {
           default: "#fbf5e8",
-          _dark: "#0f1115",
+          _dark: "#2a2520",
         },
         "bg.surface": {
           default: "#fffaf0",
-          _dark: "#171b24",
+          _dark: "#342e27",
         },
         "text.primary": {
           default: "#2b241c",
-          _dark: "#e8edf5",
+          _dark: "#efe7da",
         },
         "text.muted": {
           default: "#8a7863",
-          _dark: "#b6c3d6",
+          _dark: "#b9ab96",
         },
         "border.subtle": {
           default: "#d6c7b2",
-          _dark: "#2e3647",
+          _dark: "#4a4137",
         },
         "accent.link": {
           default: "#365f3a",
-          _dark: "#d8a56a",
+          _dark: "#e08a62",
+        },
+        "accent.star": {
+          default: "#b07d2b",
+          _dark: "#e0a458",
         },
         "accent.linkHover": {
           default: "#2c4f30",
-          _dark: "#e6bd8b",
+          _dark: "#eca282",
+        },
+        // Text that sits on an accent.link fill (solid buttons).
+        "accent.onLink": {
+          default: "#ffffff",
+          _dark: "#2a2520",
+        },
+        // Secondary warm green, for small labels.
+        "accent.sage": {
+          default: "#5b7a4c",
+          _dark: "#a7bd8f",
         },
       },
     },
@@ -113,7 +128,7 @@ const theme = extendTheme(
           },
           solid: {
             bg: "accent.link",
-            color: "white",
+            color: "accent.onLink",
             _hover: { bg: "accent.linkHover" },
           },
         },
@@ -165,6 +180,10 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
 
   return (
     <ChakraProvider theme={theme}>
+      <Head>
+        {/* viewport-fit=cover lets the phone tab bar sit above the iPhone home indicator. */}
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+      </Head>
       <DefaultSeo
         title="Ilir Gusija"
         description=""

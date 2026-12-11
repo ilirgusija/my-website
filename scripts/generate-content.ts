@@ -21,6 +21,8 @@ export interface ProcessedBook {
     textColor: string;
     slug: string;
     summary: string;
+    // From the reading app's export; not stored. Export images are named `${readingListId}.jpeg`.
+    readingListId?: string;
 }
 
 interface LibraryBookRow {
@@ -64,58 +66,62 @@ async function fetchCoverAndTextColours(
                 const arrayBuffer = await response.arrayBuffer();
                 imageBuffer = Buffer.from(arrayBuffer);
             }
-            if (!imageBuffer.length) {
-                throw new Error('Image buffer is empty');
-            }
-
-            const { data: pixels, info } = await sharp(imageBuffer)
-                // Downsample to make mode extraction fast and stable.
-                .resize(120, 180, { fit: 'inside' })
-                .ensureAlpha()
-                .raw()
-                .toBuffer({ resolveWithObject: true });
-
-            const colorFrequency = new Map<string, number>();
-            const channels = info.channels;
-            const binSize = 24;
-
-            for (let i = 0; i < pixels.length; i += channels) {
-                const r = pixels[i];
-                const g = pixels[i + 1];
-                const b = pixels[i + 2];
-                const a = channels > 3 ? pixels[i + 3] : 255;
-                if (a < 32) continue;
-
-                const qr = Math.min(255, Math.round(r / binSize) * binSize);
-                const qg = Math.min(255, Math.round(g / binSize) * binSize);
-                const qb = Math.min(255, Math.round(b / binSize) * binSize);
-                const key = `${qr},${qg},${qb}`;
-                colorFrequency.set(key, (colorFrequency.get(key) || 0) + 1);
-            }
-
-            if (colorFrequency.size === 0) {
-                throw new Error('No opaque pixels found in image');
-            }
-
-            let dominantKey = '';
-            let dominantCount = -1;
-            for (const [key, count] of colorFrequency.entries()) {
-                if (count > dominantCount) {
-                    dominantKey = key;
-                    dominantCount = count;
-                }
-            }
-
-            const [r, g, b] = dominantKey.split(',').map(Number);
-            const spineColor = rgbToHex(r, g, b);
-            const textColor = tinycolor(spineColor).isDark() ? '#FFFFFF' : '#000000';
-            return { spineColor, textColor };
+            return await colorsFromImage(imageBuffer);
         } catch (error) {
             if (attempt === retries) throw error;
             await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
         }
     }
     throw new Error('Unexpected color extraction failure');
+}
+
+async function colorsFromImage(imageBuffer: Buffer): Promise<{ spineColor: string; textColor: string }> {
+    if (!imageBuffer.length) {
+        throw new Error('Image buffer is empty');
+    }
+
+    const { data: pixels, info } = await sharp(imageBuffer)
+        // Downsample to make mode extraction fast and stable.
+        .resize(120, 180, { fit: 'inside' })
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+
+    const colorFrequency = new Map<string, number>();
+    const channels = info.channels;
+    const binSize = 24;
+
+    for (let i = 0; i < pixels.length; i += channels) {
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+        const a = channels > 3 ? pixels[i + 3] : 255;
+        if (a < 32) continue;
+
+        const qr = Math.min(255, Math.round(r / binSize) * binSize);
+        const qg = Math.min(255, Math.round(g / binSize) * binSize);
+        const qb = Math.min(255, Math.round(b / binSize) * binSize);
+        const key = `${qr},${qg},${qb}`;
+        colorFrequency.set(key, (colorFrequency.get(key) || 0) + 1);
+    }
+
+    if (colorFrequency.size === 0) {
+        throw new Error('No opaque pixels found in image');
+    }
+
+    let dominantKey = '';
+    let dominantCount = -1;
+    for (const [key, count] of colorFrequency.entries()) {
+        if (count > dominantCount) {
+            dominantKey = key;
+            dominantCount = count;
+        }
+    }
+
+    const [r, g, b] = dominantKey.split(',').map(Number);
+    const spineColor = rgbToHex(r, g, b);
+    const textColor = tinycolor(spineColor).isDark() ? '#FFFFFF' : '#000000';
+    return { spineColor, textColor };
 }
 
 function rowToBook(row: LibraryBookRow): ProcessedBook {
@@ -238,6 +244,7 @@ export function csvToJSON(
             textColor: existing?.textColor || '#000000',
             slug: `/books/${isbn}`,
             summary: record['Notes'] || existing?.summary || '',
+            readingListId: (record['Reading List ID'] || '').trim() || undefined,
         });
     }
 
@@ -288,7 +295,8 @@ async function backfillCover(
 async function applyBookColors(
     books: ProcessedBook[],
     existingByIsbn: Map<string, ProcessedBook>,
-    supabase: SupabaseClient | null
+    supabase: SupabaseClient | null,
+    fetchMissingCovers = true
 ): Promise<ProcessedBook[]> {
     const bucket = getSupabaseBooksBucket();
     return Promise.all(
@@ -308,7 +316,9 @@ async function applyBookColors(
                     colors = await extract();
                 } catch (firstError) {
                     // Most likely the cover isn't in storage yet (new book). Fetch it, then retry once.
-                    if (!supabase || !(await backfillCover(supabase, bucket, book.ISBN))) throw firstError;
+                    if (!supabase || !fetchMissingCovers || !(await backfillCover(supabase, bucket, book.ISBN))) {
+                        throw firstError;
+                    }
                     colors = await extract();
                 }
                 return {
@@ -330,7 +340,15 @@ async function applyBookColors(
     );
 }
 
-export async function syncBooksFromCsv(csvData: string | Buffer): Promise<ProcessedBook[]> {
+export interface SyncOptions {
+    // false: don't look covers up online; the caller uploads missing ones itself (export images).
+    fetchMissingCovers?: boolean;
+}
+
+export async function syncBooksFromCsv(
+    csvData: string | Buffer,
+    { fetchMissingCovers = true }: SyncOptions = {}
+): Promise<ProcessedBook[]> {
     const supabase = getSupabaseClient();
     if (!supabase) {
         throw new Error(
@@ -349,7 +367,7 @@ export async function syncBooksFromCsv(csvData: string | Buffer): Promise<Proces
     }
 
     const parsedBooks = csvToJSON(csvData, existingByIsbn);
-    const books = await applyBookColors(parsedBooks, existingByIsbn, supabase);
+    const books = await applyBookColors(parsedBooks, existingByIsbn, supabase, fetchMissingCovers);
     if (books.length === 0) return [];
 
     const rows = books.map(bookToRow);
@@ -375,6 +393,61 @@ export async function syncBooksFromCsv(csvData: string | Buffer): Promise<Proces
     }
 
     return books;
+}
+
+// Books whose cover isn't in storage yet.
+export async function findBooksMissingCovers(books: ProcessedBook[]): Promise<ProcessedBook[]> {
+    const supabase = getSupabaseClient();
+    if (!supabase) throw new Error('Supabase not configured.');
+    const prefix = getSupabaseBooksPrefix().replace(/\/$/, '');
+    const present = new Set<string>();
+    const PAGE = 1000;
+    for (let offset = 0; ; offset += PAGE) {
+        const { data, error } = await supabase.storage
+            .from(getSupabaseBooksBucket())
+            .list(prefix, { limit: PAGE, offset });
+        if (error) throw new Error(`Failed to list covers: ${error.message}`);
+        for (const obj of data || []) present.add(obj.name);
+        if (!data || data.length < PAGE) break;
+    }
+    return books.filter((b) => !present.has(`${b.ISBN}.jpg`));
+}
+
+// Store an uploaded cover for a book already in library_books and set its spine colours.
+// Never replaces an existing cover.
+export async function saveCoverForBook(
+    isbn: string,
+    image: Buffer
+): Promise<'saved' | 'not-in-library' | 'already-has-cover'> {
+    const supabase = getSupabaseClient();
+    if (!supabase) throw new Error('Supabase not configured.');
+
+    const { data: row, error: readError } = await supabase
+        .from('library_books')
+        .select('isbn')
+        .eq('isbn', isbn)
+        .maybeSingle();
+    if (readError) throw new Error(`Failed to read book: ${readError.message}`);
+    if (!row) return 'not-in-library';
+
+    // Covers are stored and served as `${isbn}.jpg`, so convert anything that isn't JPEG.
+    const { format } = await sharp(image).metadata();
+    const jpeg = format === 'jpeg' ? image : await sharp(image).jpeg({ quality: 85 }).toBuffer();
+    const { error: uploadError } = await supabase.storage
+        .from(getSupabaseBooksBucket())
+        .upload(getSupabaseBooksObjectPath(isbn), jpeg, { contentType: 'image/jpeg', upsert: false });
+    if (uploadError) {
+        if (/exists/i.test(uploadError.message)) return 'already-has-cover';
+        throw new Error(`Failed to upload cover: ${uploadError.message}`);
+    }
+
+    const { spineColor, textColor } = await colorsFromImage(jpeg);
+    const { error: updateError } = await supabase
+        .from('library_books')
+        .update({ spine_color: spineColor, text_color: textColor })
+        .eq('isbn', isbn);
+    if (updateError) throw new Error(`Failed to update colours: ${updateError.message}`);
+    return 'saved';
 }
 
 export async function syncBooksFromLocalCsv(csvPath = path.join(process.cwd(), 'reading-list.csv')): Promise<ProcessedBook[]> {

@@ -24,7 +24,7 @@ function getStatusColor(status: Research["status"]): string {
     case "published":
       return "green";
     case "submitted":
-      return "blue";
+      return "yellow";
     case "in-progress":
       return "orange";
     default:
@@ -160,7 +160,7 @@ export function ResearchPreview({ research }: ResearchPreviewProps) {
                   : `/api/research/pdf-proxy?url=${encodeURIComponent(research.pdfUrl)}`}
                 isExternal
                 size="sm"
-                colorScheme="blue"
+                colorScheme="orange"
                 variant="outline"
                 leftIcon={<Icon as={FiFileText} />}
               >

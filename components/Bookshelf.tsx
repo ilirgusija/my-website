@@ -6,33 +6,50 @@ import {
   Heading,
   Image,
   Center,
-  useSize,
-  useBreakpointValue,
 } from "@chakra-ui/react";
 import React from "react";
 import { Book } from "../lib/books";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { useRouter } from "next/router";
+import { BookStack } from "./BookStack";
+import { PAPER_TEXTURE } from "./paperTexture";
+import { authorSurname, spineTitle } from "../lib/bookText";
 
 interface BookshelfProps {
   books: Book[];
 }
 
+// Below Chakra's md breakpoint (48em). Undefined until the page has loaded,
+// because the static HTML can't know the screen width.
+function useIsPhone(): boolean | undefined {
+  const [isPhone, setIsPhone] = React.useState<boolean>();
+  React.useEffect(() => {
+    const query = window.matchMedia("(max-width: 47.99em)");
+    const update = () => setIsPhone(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return isPhone;
+}
+
+/** Phones get a vertical stack; wider screens keep the 3D shelf. */
 export function Bookshelf({ books }: BookshelfProps) {
+  const isPhone = useIsPhone();
+  if (isPhone === undefined) return <Box minH="220px" />;
+  return isPhone ? <BookStack books={books} /> : <DesktopShelf books={books} />;
+}
+
+function DesktopShelf({ books }: BookshelfProps) {
   const router = useRouter();
   const [bookIndex, setBookIndex] = React.useState(-1);
-  const [scroll, setScroll] = React.useState(0);
+  // Whether there is more shelf to either side, which decides the arrows.
+  const [atStart, setAtStart] = React.useState(true);
+  const [atEnd, setAtEnd] = React.useState(false);
 
-  const bookshelfRef = React.useRef<HTMLDivElement>(null);
+  // The shelf is a native horizontal scroller, so touch swipes, trackpads and
+  // shift+wheel all work. The arrows drive the same scroller.
   const viewportRef = React.useRef<HTMLDivElement>(null);
-  const scrollRightRef = React.useRef<HTMLDivElement>(null);
-  const scrollLeftRef = React.useRef<HTMLDivElement>(null);
-  const viewportDimensions = useSize(viewportRef);
-  const [isScrolling, setIsScrolling] = React.useState(false);
-  const scrollEvents = useBreakpointValue({
-    base: { start: "touchstart", stop: "touchend" },
-    sm: { start: "mouseenter", stop: "mouseleave" },
-  }) || { start: "mouseenter", stop: "mouseleave" }; // Fallback for desktop
 
   const width = 41.5;
   const interBookGap = 4;
@@ -43,187 +60,133 @@ export function Bookshelf({ books }: BookshelfProps) {
   const bookWidth = `${width * 5}px`;
   const bookHeight = `${height}px`;
 
-  const minScroll = 0;
-  const viewportWidth = viewportDimensions?.width ?? 0;
-  const openBookExtraWidth = width * 4;
-  const contentWidth = React.useMemo(() => {
-    if (books.length === 0) return 0;
-    return (
-      books.length * width +
-      Math.max(0, books.length - 1) * interBookGap +
-      (bookIndex > -1 ? openBookExtraWidth : 0)
-    );
-  }, [bookIndex, books.length]);
+  const updateEdges = React.useCallback(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    setAtStart(el.scrollLeft <= 1);
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 1);
+  }, []);
 
-  const maxScroll = React.useMemo(() => {
-    return Math.max(0, contentWidth - viewportWidth);
-  }, [contentWidth, viewportWidth]);
+  // Read the scroll position at most once per frame.
+  const edgeFrame = React.useRef<number | null>(null);
+  const onScroll = React.useCallback(() => {
+    if (edgeFrame.current !== null) return;
+    edgeFrame.current = requestAnimationFrame(() => {
+      edgeFrame.current = null;
+      updateEdges();
+    });
+  }, [updateEdges]);
 
-  const clampScroll = React.useCallback(
-    (value: number) => Math.max(minScroll, Math.min(maxScroll, value)),
-    [maxScroll]
-  );
-
-  const boundedScroll = (scrollX: number) => {
-    setScroll(clampScroll(scrollX));
-  };
-
-  const boundedRelativeScroll = React.useCallback(
-    (incrementX: number) => {
-      setScroll((_scroll) =>
-        clampScroll(_scroll + incrementX)
-      );
-    },
-    [clampScroll]
-  );
-
-  const targetScrollForOpenBook = React.useCallback(
-    (index: number, currentScroll: number) => {
-      if (index < 0 || viewportWidth <= 0) return 0;
-      const bookLeft = index * (width + interBookGap);
-      const openBookWidth = width * 5;
-      const bookRight = bookLeft + openBookWidth;
-
-      // Keep the opened book fully visible first with minimal scroll movement.
-      // This avoids the progressive drift from repeatedly re-centering.
-      const leftPadding = 8;
-      const rightPadding = 8;
-      const minScrollToShowRightEdge = bookRight - (viewportWidth - rightPadding);
-      const maxScrollToShowLeftEdge = bookLeft - leftPadding;
-
-      let target = currentScroll;
-      if (target < minScrollToShowRightEdge) {
-        target = minScrollToShowRightEdge;
-      }
-      if (target > maxScrollToShowLeftEdge) {
-        target = maxScrollToShowLeftEdge;
-      }
-
-      return clampScroll(target);
-    },
-    [clampScroll, viewportWidth]
-  );
+  React.useEffect(() => {
+    updateEdges();
+    window.addEventListener("resize", updateEdges);
+    return () => window.removeEventListener("resize", updateEdges);
+  }, [updateEdges, books.length]);
 
   React.useEffect(() => {
     const slugParam = router.query.slug;
-    if (slugParam && Array.isArray(slugParam) && slugParam.length > 0) {
-      const currentSlug = slugParam[0];
-      const fullSlug = currentSlug.startsWith('/books/') ? currentSlug : `/books/${currentSlug}`;
-      const idx = books.findIndex((b) => b.slug === fullSlug);
-      if (idx !== -1 && idx !== bookIndex) {
-        setBookIndex(idx);
-      }
-    } else if (slugParam && typeof slugParam === 'string') {
-      // Single segment can be string in some cases
-      const fullSlug = slugParam.startsWith('/books/') ? slugParam : `/books/${slugParam}`;
-      const idx = books.findIndex((b) => b.slug === fullSlug);
-      if (idx !== -1 && idx !== bookIndex) {
-        setBookIndex(idx);
-      }
-    } else {
-      // If there's no slug in the URL, ensure bookIndex is -1
-      if (bookIndex !== -1) {
-        setBookIndex(-1);
-      }
+    const raw = Array.isArray(slugParam) ? slugParam[0] : slugParam;
+    if (!raw) {
+      setBookIndex(-1);
+      return;
     }
+    const fullSlug = raw.startsWith("/books/") ? raw : `/books/${raw}`;
+    const idx = books.findIndex((b) => b.slug === fullSlug);
+    if (idx !== -1) setBookIndex(idx);
   }, [router.query.slug, books]);
 
+  // Bring an opened book fully into view with as little movement as possible.
+  // Run again once the 500ms open animation has widened it.
   React.useEffect(() => {
-    setScroll((current) => {
-      if (bookIndex === -1) {
-        return clampScroll(current);
+    const reveal = () => {
+      const el = viewportRef.current;
+      if (!el || bookIndex < 0) {
+        updateEdges();
+        return;
       }
-      return targetScrollForOpenBook(bookIndex, current);
-    });
-  }, [bookIndex, clampScroll, targetScrollForOpenBook]);
-
-  React.useEffect(() => {
-    setScroll((current) => {
-      if (bookIndex === -1) {
-        return clampScroll(current);
+      const bookLeft = bookIndex * (width + interBookGap);
+      const bookRight = bookLeft + width * 5;
+      const pad = 8;
+      let target = el.scrollLeft;
+      if (target < bookRight + pad - el.clientWidth) target = bookRight + pad - el.clientWidth;
+      if (target > bookLeft - pad) target = bookLeft - pad;
+      target = Math.max(0, target);
+      if (Math.abs(target - el.scrollLeft) > 1) {
+        el.scrollTo({ left: target, behavior: "smooth" });
       }
-      return targetScrollForOpenBook(bookIndex, current);
-    });
-  }, [bookIndex, clampScroll, targetScrollForOpenBook, maxScroll, viewportWidth]);
-
-  // Scroll interval ref to manage the scrolling animation
-  const scrollIntervalRef = React.useRef<NodeJS.Timeout | null>(null);
-
-  const startScrollingRight = React.useCallback(() => {
-    setIsScrolling(true);
-    if (scrollIntervalRef.current) {
-      clearInterval(scrollIntervalRef.current);
-    }
-    scrollIntervalRef.current = setInterval(() => {
-      boundedRelativeScroll(3);
-    }, 10);
-  }, [boundedRelativeScroll]);
-
-  const startScrollingLeft = React.useCallback(() => {
-    setIsScrolling(true);
-    if (scrollIntervalRef.current) {
-      clearInterval(scrollIntervalRef.current);
-    }
-    scrollIntervalRef.current = setInterval(() => {
-      boundedRelativeScroll(-3);
-    }, 10);
-  }, [boundedRelativeScroll]);
-
-  const stopScrolling = React.useCallback(() => {
-    setIsScrolling(false);
-    if (scrollIntervalRef.current) {
-      clearInterval(scrollIntervalRef.current);
-      scrollIntervalRef.current = null;
-    }
-  }, []);
-
-  // Cleanup on unmount
-  React.useEffect(() => {
-    return () => {
-      if (scrollIntervalRef.current) {
-        clearInterval(scrollIntervalRef.current);
-      }
+      updateEdges();
     };
+    reveal();
+    const t = setTimeout(reveal, 520);
+    return () => clearTimeout(t);
+  }, [bookIndex, updateEdges]);
+
+  // Hovering an arrow with a mouse glides the shelf at a steady speed until
+  // the pointer leaves or the shelf runs out. Time-based, one frame at a time,
+  // and it never touches React state, so there is nothing to feed back on.
+  const glideFrame = React.useRef<number | null>(null);
+  const stopGlide = React.useCallback(() => {
+    if (glideFrame.current !== null) cancelAnimationFrame(glideFrame.current);
+    glideFrame.current = null;
   }, []);
+  const startGlide = React.useCallback(
+    (direction: 1 | -1) => {
+      stopGlide();
+      const el = viewportRef.current;
+      if (!el) return;
+      const speed = 420; // px per second
+      let last = performance.now();
+      const step = (now: number) => {
+        const dt = Math.min(now - last, 50) / 1000;
+        last = now;
+        const before = el.scrollLeft;
+        el.scrollLeft = before + direction * speed * dt;
+        const stuck = Math.abs(el.scrollLeft - before) < 0.1 && speed * dt >= 1;
+        if (stuck) {
+          glideFrame.current = null;
+          return;
+        }
+        glideFrame.current = requestAnimationFrame(step);
+      };
+      glideFrame.current = requestAnimationFrame(step);
+    },
+    [stopGlide]
+  );
+  React.useEffect(() => stopGlide, [stopGlide]);
+
+  // A tap or click on an arrow moves most of a screen's width.
+  const page = React.useCallback((direction: 1 | -1) => {
+    const el = viewportRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
+  }, []);
+
+  const arrowProps = (direction: 1 | -1) => ({
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") startGlide(direction);
+    },
+    onPointerLeave: stopGlide,
+    onClick: () => {
+      stopGlide();
+      page(direction);
+    },
+  });
 
   return (
     <>
-      <svg
-        style={{
-          position: "absolute",
-          inset: 0,
-          visibility: "hidden",
-        }}
-      >
-        <defs>
-          <filter id="paper" x="0%" y="0%" width="100%" height="100%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.9"
-              numOctaves="8"
-              result="noise"
-            />
-            <feDiffuseLighting
-              in="noise"
-              lightingColor="white"
-              surfaceScale="1"
-              result="diffLight"
-            >
-              <feDistantLight azimuth="45" elevation="35" />
-            </feDiffuseLighting>
-          </filter>
-        </defs>
-      </svg>
-
-      <Box position="relative" ref={bookshelfRef}>
+      <Box position="relative">
         <Box
           position="absolute"
           left={{ base: "-28px", md: "-36px" }}
           height="100%"
-          display={scroll > minScroll ? "block" : "none"}
+          opacity={atStart ? 0 : 1}
+          pointerEvents={atStart ? "none" : "auto"}
+          transition="opacity 150ms"
+          zIndex={1}
         >
           <Center
-            ref={scrollLeftRef}
+            role="button"
+            aria-label="Scroll shelf left"
             borderRadius="md"
             height="100%"
             width="28px"
@@ -231,10 +194,7 @@ export function Bookshelf({ books }: BookshelfProps) {
             borderRightRadius={{ base: 0, md: undefined }}
             as="div"
             cursor="pointer"
-            onMouseEnter={startScrollingLeft}
-            onMouseLeave={stopScrolling}
-            onTouchStart={startScrollingLeft}
-            onTouchEnd={stopScrolling}
+            {...arrowProps(-1)}
           >
             <Icon as={FaChevronLeft} boxSize={3} />
           </Center>
@@ -242,9 +202,16 @@ export function Bookshelf({ books }: BookshelfProps) {
         <HStack
           alignItems="center"
           gap={`${interBookGap}px`}
-          overflowX="hidden"
-          cursor="grab"
+          overflowX="auto"
+          overflowY="hidden"
           ref={viewportRef}
+          onScroll={onScroll}
+          sx={{
+            scrollbarWidth: "none",
+            "&::-webkit-scrollbar": { display: "none" },
+            overscrollBehaviorX: "contain",
+            WebkitOverflowScrolling: "touch",
+          }}
         >
           {books.map((book, index) => {
             return (
@@ -267,14 +234,11 @@ export function Bookshelf({ books }: BookshelfProps) {
                   justifyContent: "flex-start",
                   outline: "none",
                   flexShrink: 0,
-                  transform: `translateX(-${scroll}px)`,
                   width: bookIndex === index ? bookWidth : spineWidth,
                   perspective: "1000px",
                   WebkitPerspective: "1000px",
                   gap: "0px",
-                  transition: isScrolling
-                    ? `transform 100ms linear`
-                    : `all 500ms ease`,
+                  transition: "width 500ms ease",
                   willChange: "auto",
                 }}
               >
@@ -284,6 +248,7 @@ export function Bookshelf({ books }: BookshelfProps) {
                   width={spineWidth}
                   height={bookHeight}
                   flexShrink={0}
+                  position="relative"
                   transformOrigin="right"
                   backgroundColor={book.spineColor}
                   color={book.textColor}
@@ -299,30 +264,52 @@ export function Bookshelf({ books }: BookshelfProps) {
                   <span
                     style={{
                       pointerEvents: "none",
-                      position: "fixed",
+                      position: "absolute",
                       top: 0,
                       left: 0,
                       zIndex: 50,
                       height: bookHeight,
                       width: spineWidth,
                       opacity: 0.4,
-                      filter: "url(#paper)",
+                      backgroundImage: PAPER_TEXTURE,
                     }}
                   />
-                  <Heading
-                    mt="12px"
-                    as="h2"
-                    fontSize="xs"
-                    fontFamily={`"DM Sans", sans-serif`}
-                    style={{ writingMode: "vertical-rl" }}
-                    userSelect="none"
-                    textOverflow="ellipsis"
-                    whiteSpace="nowrap"
+                  <Flex
+                    direction="column"
+                    align="center"
+                    justify="space-between"
+                    height="100%"
+                    py="10px"
                     overflow="hidden"
-                    maxHeight={`${height - 24}px`}
+                    userSelect="none"
+                    fontFamily={`"DM Sans", sans-serif`}
                   >
-                    {book.title}
-                  </Heading>
+                    <Heading
+                      as="h2"
+                      fontFamily="inherit"
+                      fontSize="11px"
+                      lineHeight="1.2"
+                      letterSpacing="0"
+                      style={{ writingMode: "vertical-rl" }}
+                      maxHeight={`${height - 70}px`}
+                      maxWidth={`${width - 6}px`}
+                      overflow="hidden"
+                    >
+                      {spineTitle(book.title)}
+                    </Heading>
+                    <Box
+                      as="span"
+                      fontSize="10px"
+                      opacity={0.85}
+                      style={{ writingMode: "vertical-rl" }}
+                      whiteSpace="nowrap"
+                      overflow="hidden"
+                      textOverflow="ellipsis"
+                      maxHeight="56px"
+                    >
+                      {authorSurname(book.author)}
+                    </Box>
+                  </Flex>
                 </Flex>
                 <Box
                   position="relative"
@@ -341,14 +328,14 @@ export function Bookshelf({ books }: BookshelfProps) {
                   <span
                     style={{
                       pointerEvents: "none",
-                      position: "fixed",
+                      position: "absolute",
                       top: 0,
                       right: 0,
                       zIndex: 50,
                       height: bookHeight,
                       width: coverWidth,
                       opacity: 0.4,
-                      filter: "url(#paper)",
+                      backgroundImage: PAPER_TEXTURE,
                     }}
                   />
                   <span
@@ -377,7 +364,7 @@ export function Bookshelf({ books }: BookshelfProps) {
                       const target = e.target as HTMLImageElement;
                       target.src = '/books/null.jpg';
                     }}
-                    crossOrigin="anonymous"
+                    decoding="async"
                   />
                 </Box>
               </button>
@@ -390,21 +377,22 @@ export function Bookshelf({ books }: BookshelfProps) {
           pl="10px"
           height="100%"
           top={0}
-          display={scroll < maxScroll ? "block" : "none"}
+          opacity={atEnd ? 0 : 1}
+          pointerEvents={atEnd ? "none" : "auto"}
+          transition="opacity 150ms"
+          zIndex={1}
         >
           <Center
+            role="button"
+            aria-label="Scroll shelf right"
             borderLeftRadius={{ base: 0, md: undefined }}
-            ref={scrollRightRef}
             height="100%"
             borderRadius="md"
             width="28px"
             _hover={{ bg: "bg.surface" }}
             as="div"
             cursor="pointer"
-            onMouseEnter={startScrollingRight}
-            onMouseLeave={stopScrolling}
-            onTouchStart={startScrollingRight}
-            onTouchEnd={stopScrolling}
+            {...arrowProps(1)}
           >
             <Icon as={FaChevronRight} boxSize={3} />
           </Center>

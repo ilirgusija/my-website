@@ -24,22 +24,20 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
   // Research interests - can be moved to a config file later
   const researchInterests = [
     "Stochastic Control",
-    "SLAM and State Estimation",
-    "Belief Space Planning",
-    "Safe Learning and Controls",
+    "State Estimation",
+    "Variational Inference",
   ];
 
   // About me content - can be moved to a config file or CMS later
   const aboutMe = {
     name: "Ilir Gusija",
-    title: "Applied Mathematics · Control · Robotics",
-    affiliation: "Queen's University",
+    title: "Robotics Researcher",
+    affiliation: "University of Toronto Institute for Aerospace Studies",
     bio: [
-      "I'm a master's student in applied mathematics at Queen's University working with Prof. Serdar Yüksel and Prof. Fady Alajaji on problems at the intersection of stochastic control theory and mobile robotics.",
-      "My current research focuses on active SLAM where I formulate simultaneous localization and mapping as a stochastic optimal control problem with rigorous convergence guarantees for finite approximation schemes. More broadly, I'm interested in learning, control, and planning under uncertainty, where measure-theoretic and information-theoretic tools provide tractable approaches to decision-making in complex state spaces.",
-      "Prior to grad school I worked in software development and completed undergraduate degrees in mathematics and computer engineering. Currently applying to PhD programs in robotics and related fields, looking to continue work with applications to autonomous systems.",
+      "I'm a PhD student at the University of Toronto Institute for Aerospace Studies (UTIAS), where I study state estimation with Prof. Tim Barfoot.",
+      "Before that I completed a master's in applied mathematics at Queen's University with Prof. Serdar Yüksel and Prof. Fady Alajaji. That work formulated active SLAM as a stochastic optimal control problem, with rigorous convergence guarantees for finite approximation schemes. More broadly, I'm interested in learning, control, and planning under uncertainty, where measure-theoretic and information-theoretic tools provide tractable approaches to decision-making in complex state spaces.",
+      "Prior to grad school I worked in software development and completed undergraduate degrees in mathematics and computer engineering.",
     ],
-    email: "ilir.gusija@queensu.ca",
     github: "ilirgusija",
     linkedin: "ilir-gusija",
   };
@@ -48,7 +46,7 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
     <>
       <NextSeo
         title="Ilir Gusija"
-        description="Applied Mathematics · Control · Robotics | Master's Student at Queen's University"
+        description="Robotics Researcher | PhD Student at UTIAS, University of Toronto"
       />
       <Container maxW="1000px" px={{ base: 4, md: 6 }}>
         {/* Hero Section */}
@@ -62,7 +60,7 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
             <Box
               borderRadius="full"
               borderWidth="3px"
-              borderColor="blue.200"
+              borderColor="border.subtle"
               overflow="hidden"
               width={{ base: "150px", md: "200px" }}
               height={{ base: "150px", md: "200px" }}

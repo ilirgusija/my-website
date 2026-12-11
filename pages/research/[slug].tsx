@@ -15,7 +15,7 @@ function getStatusColor(status: Research["status"]): string {
     case "published":
       return "green";
     case "submitted":
-      return "blue";
+      return "yellow";
     case "in-progress":
       return "orange";
     default:
@@ -74,12 +74,12 @@ const ResearchPage: NextPageWithLayout<ResearchPageProps> = ({ research }) => {
               </Badge>
             </HStack>
 
-            <Text fontSize="lg" color="gray.600" fontStyle="italic">
+            <Text fontSize="lg" color="text.muted" fontStyle="italic">
               {(research.authors ?? []).join(", ")}
             </Text>
 
             {research.lastUpdated && (
-              <HStack spacing={2} fontSize="sm" color="gray.500">
+              <HStack spacing={2} fontSize="sm" color="text.muted">
                 <Icon as={FiClock} boxSize={4} />
                 <Text>Last updated: {formatDate(research.lastUpdated)}</Text>
               </HStack>
@@ -90,7 +90,7 @@ const ResearchPage: NextPageWithLayout<ResearchPageProps> = ({ research }) => {
             <Heading size="md" mb={3}>
               Abstract
             </Heading>
-            <Text fontSize="md" color="gray.700" lineHeight="tall">
+            <Text fontSize="md" color="text.primary" lineHeight="tall">
               {research.abstract}
             </Text>
           </Box>
@@ -101,7 +101,7 @@ const ResearchPage: NextPageWithLayout<ResearchPageProps> = ({ research }) => {
                 as={Link}
                 href={`/api/research/pdf-proxy?url=${encodeURIComponent(research.pdfUrl)}`}
                 isExternal
-                colorScheme="blue"
+                colorScheme="orange"
                 leftIcon={<Icon as={FiFileText} />}
                 size="lg"
               >

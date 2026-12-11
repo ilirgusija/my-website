@@ -5,6 +5,7 @@ import {
     VStack,
     Text,
     Divider,
+    Box,
 } from "@chakra-ui/react";
 import { GetStaticPropsContext } from "next";
 import Layout from "../../components/Layout";
@@ -14,22 +15,26 @@ import { Bookshelf } from "../../components/Bookshelf";
 import { NextSeo } from "next-seo";
 import type { NextPageWithLayout } from "../_app";
 import { MarkdownRenderer } from "../../components/MarkdownRenderer";
+import { StarRating, formatRating } from "../../components/StarRating";
+import { BookHighlights } from "../../components/BookHighlights";
+import { getBookHighlights, Highlight } from "../../lib/highlights";
 
 interface BooksProps {
     books: Book[];
     book?: Content<Book>;
+    highlights?: Highlight[];
 }
 
-const Books: NextPageWithLayout<BooksProps> = ({ books, book }: BooksProps) => {
+const Books: NextPageWithLayout<BooksProps> = ({ books, book, highlights = [] }: BooksProps) => {
     if (book) {
         return (
             <>
                 <NextSeo
                     title={book.metadata.title}
-                    description={`By: ${book.metadata.author} - Read: ${book.metadata.date} - Rating: ${book.metadata.rating}/10`}
+                    description={`By: ${book.metadata.author} - Read: ${book.metadata.date} - Rating: ${formatRating(book.metadata.rating)}`}
                     openGraph={{
                         title: book.metadata.title,
-                        description: `By: ${book.metadata.author} - Read: ${book.metadata.date} - Rating: ${book.metadata.rating}/10`,
+                        description: `By: ${book.metadata.author} - Read: ${book.metadata.date} - Rating: ${formatRating(book.metadata.rating)}`,
                     }}
                 />
                 <Stack spacing={3}>
@@ -37,14 +42,15 @@ const Books: NextPageWithLayout<BooksProps> = ({ books, book }: BooksProps) => {
                         <VStack align="flex-start" flexGrow={1}>
                             <Heading size="xl">{book.metadata.title}</Heading>
                             <Text color="text.muted" fontSize="xl">
-                                By: {book.metadata.author} - Read: {book.metadata.date} -
-                                Rating: {book.metadata.rating}/10
+                                By: {book.metadata.author} - Read: {book.metadata.date}
                             </Text>
+                            <StarRating rating={book.metadata.rating} size="20px" />
                         </VStack>
                     </Flex>
                     <Prose>
                         <MarkdownRenderer>{book.source}</MarkdownRenderer>
                     </Prose>
+                    <BookHighlights highlights={highlights} />
                 </Stack>
             </>
         );
@@ -64,10 +70,11 @@ Books.getLayout = (page: JSX.Element) => (
         <Flex direction="column" gap={8}>
             <Bookshelf books={page.props.books} />
             {page.props.book ? (
-                <>
-                    <Divider />
+                // On phones the review opens inside the stack instead.
+                <Box display={{ base: "none", md: "block" }}>
+                    <Divider mb={8} />
                     {page}
-                </>
+                </Box>
             ) : (
                 page
             )}
@@ -116,8 +123,10 @@ export async function getStaticProps({ params }: GetStaticPropsContext) {
         };
     }
 
+    const highlights = await getBookHighlights(book.metadata);
+
     return {
-        props: { books, book },
+        props: { books, book, highlights },
         revalidate: 3600 // Revalidate every hour instead of every minute
     };
 }

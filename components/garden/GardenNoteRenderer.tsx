@@ -95,11 +95,11 @@ export function GardenNoteRenderer({ html, onLinkClick }: GardenNoteRendererProp
 
         // Unresolved wikilinks
         '.wikilink-unresolved': {
-          color: 'gray.400',
+          color: 'text.muted',
           fontStyle: 'italic',
           cursor: 'default',
           borderBottom: '1px dashed',
-          borderColor: 'gray.300',
+          borderColor: 'border.subtle',
         },
 
         // Lists
@@ -108,9 +108,9 @@ export function GardenNoteRenderer({ html, onLinkClick }: GardenNoteRendererProp
         'li': { mb: 1 },
 
         // Code
-        'code': { fontSize: '0.875em', px: 1, py: 0.5, bg: 'gray.100', borderRadius: 'sm' },
+        'code': { fontSize: '0.875em', px: 1, py: 0.5, bg: 'bg.surface', borderRadius: 'sm' },
         'pre': {
-          bg: 'gray.50', p: 4, borderRadius: 'md', overflowX: 'auto', mb: 3,
+          bg: 'bg.surface', p: 4, borderRadius: 'md', overflowX: 'auto', mb: 3,
           fontSize: '0.875em', lineHeight: 1.5,
           'code': { bg: 'transparent', p: 0 },
         },
@@ -142,16 +142,16 @@ export function GardenNoteRenderer({ html, onLinkClick }: GardenNoteRendererProp
           fontFamily: '"CMU Serif", "Times New Roman", Times, Georgia, serif',
           fontSize: '1.02em',
         },
-        '.callout-definition': { borderLeftColor: 'blue.500' },
+        '.callout-definition': { borderLeftColor: 'orange.300' },
         '.callout-theorem': { borderLeftColor: 'green.600' },
-        '.callout-proposition, .callout-prp': { borderLeftColor: 'cyan.600' },
+        '.callout-proposition, .callout-prp': { borderLeftColor: 'green.700' },
         '.callout-lemma, .callout-lem': { borderLeftColor: 'green.500' },
         '.callout-corollary': { borderLeftColor: 'green.500' },
         '.callout-proof': { borderLeftColor: 'purple.500', fontStyle: 'italic' },
         '.callout-example': { borderLeftColor: 'yellow.600' },
         '.callout-note': { borderLeftColor: 'gray.500', bg: 'transparent' },
         '.callout-warning': { borderLeftColor: 'orange.500', bg: 'transparent' },
-        '.callout-tip': { borderLeftColor: 'teal.500', bg: 'transparent' },
+        '.callout-tip': { borderLeftColor: 'green.400', bg: 'transparent' },
         '.callout-important': { borderLeftColor: 'red.500', bg: 'transparent' },
         '.callout-axiom': { borderLeftColor: 'orange.600' },
         '.callout-remark': { borderLeftColor: 'gray.500' },

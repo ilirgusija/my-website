@@ -18,6 +18,7 @@ import {
 } from "@chakra-ui/react";
 import { Book } from "../lib/books";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { StarRating } from "./StarRating";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 
 interface PaginatedBooksListProps {
@@ -157,9 +158,10 @@ export function PaginatedBooksList({ books, booksPerPage = 5 }: PaginatedBooksLi
                                     <Text color="text.muted" size="md">
                                         {book.author}
                                     </Text>
-                                    <Text color="text.muted" mb={4}>
-                                        Read: {book.date} • Rating: {book.rating}/10
+                                    <Text color="text.muted">
+                                        Read: {book.date}
                                     </Text>
+                                    <StarRating rating={book.rating} mt={1} mb={4} />
                                     <Box>
                                         <MarkdownRenderer>{book.summary}</MarkdownRenderer>
                                     </Box>

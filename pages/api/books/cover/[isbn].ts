@@ -1,7 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import sharp from "sharp";
 import { getSupabaseClient } from "../../../../lib/supabase-garden";
 
 const DEFAULT_COVER_PATH = "/books/null.jpg";
+// Covers are never shown wider than ~200px, so 400px covers 2x screens.
+const COVER_WIDTH = 400;
 
 function getBooksBucket(): string {
   return process.env.SUPABASE_BOOKS_BUCKET || "book covers";
@@ -37,18 +40,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const objectPath = `${getBooksPrefix()}${isbn}.jpg`;
+    // Serve a small copy from this URL so the CDN and browsers can cache it.
+    // Redirecting to a fresh signed link each time meant every cover was
+    // re-downloaded at full size on every visit.
     const { data, error } = await supabase
       .storage
       .from(getBooksBucket())
-      .createSignedUrl(objectPath, 60 * 10);
+      .download(objectPath);
 
-    if (error || !data?.signedUrl) {
+    if (error || !data) {
       res.redirect(307, DEFAULT_COVER_PATH);
       return;
     }
 
-    res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400");
-    res.redirect(307, data.signedUrl);
+    const original = Buffer.from(await data.arrayBuffer());
+    const resized = await sharp(original)
+      .rotate()
+      .resize({ width: COVER_WIDTH, withoutEnlargement: true })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toBuffer();
+
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400");
+    res.status(200).send(resized);
   } catch {
     res.redirect(307, DEFAULT_COVER_PATH);
   }
