@@ -10,7 +10,9 @@ import { BookHighlights } from "./BookHighlights";
 import type { Highlight } from "../lib/highlights";
 
 // Height of the fixed top bar on phones (Chakra size 12).
-const MOBILE_NAV_HEIGHT = 48;
+// Phones have no top bar now (navigation is the bottom tab bar), so the open
+// spine sticks to the very top.
+const MOBILE_NAV_HEIGHT = 0;
 
 const openInAnimation = {
     "@keyframes bookStackOpenIn": {

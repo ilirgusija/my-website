@@ -5,22 +5,16 @@ import {
   Flex,
   Box,
   HStack,
-  Menu,
-  MenuButton,
-  IconButton,
-  MenuList,
-  MenuItem,
   Icon,
-  MenuGroup,
   useColorModeValue,
-  useDisclosure,
 } from "@chakra-ui/react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { PropsWithChildren } from "react";
-import { FiMenu, FiGithub, FiLinkedin, FiMail } from "react-icons/fi";
+import { FiGithub, FiLinkedin, FiMail } from "react-icons/fi";
 import { ThemeToggleButton } from "./ThemeToggleButton";
 import { useEmailHref } from "../lib/useEmailHref";
+import { PhoneTabBar, TAB_BAR_CLEARANCE } from "./PhoneTabBar";
 
 function Navigation({
   link,
@@ -54,14 +48,12 @@ function Navigation({
 }
 
 function Layout({ children }: PropsWithChildren) {
-  // The links in the phone menu aren't menu items, so close it ourselves on tap.
-  const navMenu = useDisclosure();
   const emailHref = useEmailHref();
   return (
     <Container
       position="relative"
-      mt={{ base: 16, md: 20 }}
-      pb={{ base: 8, md: "10em" }}
+      mt={{ base: 8, md: 20 }}
+      pb={{ base: TAB_BAR_CLEARANCE, md: "10em" }}
       gap={{ md: 10 }}
     >
       <Flex
@@ -117,52 +109,6 @@ function Layout({ children }: PropsWithChildren) {
           display={{ base: "none", lg: "block" }}
         />
         <Flex
-          justify="space-between"
-          position="fixed"
-          top={0}
-          display={{ base: "flex", md: "none" }}
-          height={12}
-          zIndex={50}
-          left={0}
-          width="100%"
-          align="center"
-          borderBottom="1px solid"
-          borderBottomColor="border.subtle"
-          bg="bg.canvas"
-          px={4}
-        >
-          <HStack spacing={2}>
-            <Menu isOpen={navMenu.isOpen} onOpen={navMenu.onOpen} onClose={navMenu.onClose}>
-            <MenuButton
-              as={IconButton}
-              aria-label="Options"
-              icon={<Icon as={FiMenu} boxSize={4} />}
-              variant="outline"
-              size="sm"
-              borderColor="border.subtle"
-            />
-            <MenuList onClick={navMenu.onClose}>
-              <MenuGroup title="NAVIGATION">
-                <VStack align="flex-start" px={4} spacing={3} mb={4}>
-                  <Navigation link="/">Home</Navigation>
-                  <Navigation link="/research">Research</Navigation>
-                  <Navigation link="/books">Bookshelf</Navigation>
-                  <Navigation link="/garden">Garden</Navigation>
-                </VStack>
-              </MenuGroup>
-              <MenuGroup title="FIND ME ON">
-                <VStack align="flex-start" px={4} spacing={3} mb={2}>
-                  <Navigation link="https://github.com/ilirgusija" isExternal>GitHub</Navigation>
-                  <Navigation link="https://linkedin.com/in/ilir-gusija" isExternal>LinkedIn</Navigation>
-                  <Navigation link={emailHref} isExternal>Email</Navigation>
-                </VStack>
-              </MenuGroup>
-            </MenuList>
-            </Menu>
-            <ThemeToggleButton size="sm" />
-          </HStack>
-        </Flex>
-        <Flex
           justify="center"
           position="fixed"
           top={0}
@@ -187,6 +133,7 @@ function Layout({ children }: PropsWithChildren) {
         </Flex>
         {children}
       </Container>
+      <PhoneTabBar />
     </Container>
   );
 }

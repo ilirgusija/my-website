@@ -5,6 +5,7 @@ import { Prose, withProse } from "@nikolovlazar/chakra-ui-prose";
 import Layout from "../components/Layout";
 import { ReactElement, ReactNode } from "react";
 import { DefaultSeo } from "next-seo";
+import Head from "next/head";
 import React from "react";
 import { useRouter } from "next/router";
 import { Lora } from "next/font/google";
@@ -169,6 +170,10 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
 
   return (
     <ChakraProvider theme={theme}>
+      <Head>
+        {/* viewport-fit=cover lets the phone tab bar sit above the iPhone home indicator. */}
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+      </Head>
       <DefaultSeo
         title="Ilir Gusija"
         description=""
