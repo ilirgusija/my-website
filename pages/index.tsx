@@ -31,7 +31,7 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
   // About me content - can be moved to a config file or CMS later
   const aboutMe = {
     name: "Ilir Gusija",
-    title: "State Estimation · Control · Robotics",
+    title: "Robotics Researcher",
     affiliation: "University of Toronto Institute for Aerospace Studies",
     bio: [
       "I'm a PhD student at the University of Toronto Institute for Aerospace Studies (UTIAS), where I study state estimation with Prof. Tim Barfoot.",
@@ -46,7 +46,7 @@ const HomePage: NextPageWithLayout<HomePageProps> = ({ newsItems }) => {
     <>
       <NextSeo
         title="Ilir Gusija"
-        description="State Estimation · Control · Robotics | PhD Student at UTIAS, University of Toronto"
+        description="Robotics Researcher | PhD Student at UTIAS, University of Toronto"
       />
       <Container maxW="1000px" px={{ base: 4, md: 6 }}>
         {/* Hero Section */}
