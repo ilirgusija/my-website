@@ -268,8 +268,10 @@ export function csvToJSON(
 
         if (!isbn || !title) continue;
         if (didNotFinish === 'Y' || didNotFinish === 'YES') continue;
-        // Finished books, plus books started and not yet finished (shown with a ribbon).
-        const reading = !finishedReading && !!startedReading;
+        // Finished books, plus books being read now (started, not finished, not paused; shown with a ribbon).
+        // Paused books (the Paused column holds a date) stay off the shelf until resumed.
+        const paused = !!field(record, 'Paused');
+        const reading = !finishedReading && !!startedReading && !paused;
         if (!finishedReading && !reading) continue;
 
         const pages = positiveNumber(field(record, 'Page Count', 'Pages', 'Number of Pages', 'Page Count (Print)'));
@@ -290,7 +292,7 @@ export function csvToJSON(
         books.push({
             ISBN: isbn,
             title,
-            author: (record['Authors'] || 'Unknown').trim() || 'Unknown',
+            author: (record['Authors'] || '').replace(/[\\,\s]+$/, '').trim() || 'Unknown',
             date: reading ? '' : finishedReading,
             rating,
             coverImage: getSupabaseBooksCoverUrl(isbn),
