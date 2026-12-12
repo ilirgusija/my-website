@@ -76,11 +76,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       res.status(409).json({ message: `Book ${isbn} already has a cover` });
       return;
     }
-    await res.revalidate('/books');
+    // Refresh the shelf only. The book's own page refreshes within the hour (ISR) or is
+    // built on its first visit; a failed refresh shouldn't fail the upload.
     try {
-      await res.revalidate(`/books/${isbn}`);
+      await res.revalidate('/books');
     } catch (error) {
-      console.error(`Failed to revalidate /books/${isbn}:`, error);
+      console.error('Failed to revalidate /books:', error);
     }
     res.status(200).json({ message: `Saved cover for ${isbn}` });
   } catch (error) {

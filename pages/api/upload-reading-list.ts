@@ -63,8 +63,9 @@ export default async function handler(
       console.log('Syncing uploaded CSV to Supabase...');
       // ?covers=export: covers come from the export zip, so skip the online lookup.
       const coversFromExport = req.query.covers === 'export';
+      const started = Date.now();
       const newBooks = await syncBooksFromCsv(csvData, { fetchMissingCovers: !coversFromExport });
-      console.log(`Successfully processed ${newBooks.length} books`);
+      console.log(`Synced ${newBooks.length} books in ${Date.now() - started}ms`);
       
       // Rebuild the shelf now. Book pages refresh on their own within the hour (ISR), and a
       // new book's page is built on its first visit, so they aren't revalidated here: doing
@@ -72,6 +73,7 @@ export default async function handler(
       // function's time limit.
       console.log('Revalidating /books...');
       await res.revalidate("/books");
+      console.log(`Revalidated /books at ${Date.now() - started}ms`);
 
       const missing = await findBooksMissingCovers(newBooks);
       res.status(200).json({

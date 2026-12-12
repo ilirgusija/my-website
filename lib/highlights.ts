@@ -193,10 +193,18 @@ export async function getBookHighlights(book: Book): Promise<Highlight[]> {
  * Each book with its number of shown highlights, for the flags on the shelf.
  * Never throws: if Readwise can't be reached, the books keep any count they had.
  */
+// The shelf shouldn't wait long on Readwise; without counts it just shows no flags.
+const COUNTS_TIMEOUT_MS = 8000;
+
 export async function withHighlightCounts(books: Book[]): Promise<Book[]> {
     let exported: ExportBook[] | null;
     try {
-        exported = await loadExport();
+        exported = await Promise.race([
+            loadExport(),
+            new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('Readwise took too long')), COUNTS_TIMEOUT_MS)
+            ),
+        ]);
     } catch (error) {
         console.warn(`Highlight counts skipped: ${(error as Error).message}`);
         return books;
