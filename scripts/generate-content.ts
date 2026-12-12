@@ -365,6 +365,13 @@ async function applyBookColors(
     return Promise.all(
         books.map(async (book) => {
             const existing = existingByIsbn.get(book.ISBN);
+            // Colours only change with the cover, so reuse stored ones; extract for new books only.
+            const hasStoredColors =
+                !!existing &&
+                !(existing.spineColor === '#FFFFFF' && existing.textColor === '#000000');
+            if (hasStoredColors) {
+                return { ...book, spineColor: existing!.spineColor, textColor: existing!.textColor };
+            }
 
             const extract = () =>
                 fetchCoverAndTextColours(

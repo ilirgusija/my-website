@@ -66,21 +66,13 @@ export default async function handler(
       const newBooks = await syncBooksFromCsv(csvData, { fetchMissingCovers: !coversFromExport });
       console.log(`Successfully processed ${newBooks.length} books`);
       
-      // trigger revalidation for the books page and all individual book pages
-      console.log('Revalidating pages...');
+      // Rebuild the shelf now. Book pages refresh on their own within the hour (ISR), and a
+      // new book's page is built on its first visit, so they aren't revalidated here: doing
+      // all of them in one request (each render reading Supabase and Readwise) can run past the
+      // function's time limit.
+      console.log('Revalidating /books...');
       await res.revalidate("/books");
-      
-      // Revalidate all individual book pages
-      for (const book of newBooks) {
-        const slug = book.slug.replace('/books/', '');
-        const revalidatePath = `/books/${slug}`;
-        try {
-          await res.revalidate(revalidatePath);
-        } catch (revalidateError) {
-          console.error(`Failed to revalidate ${revalidatePath}:`, revalidateError);
-        }
-      }
-      
+
       const missing = await findBooksMissingCovers(newBooks);
       res.status(200).json({
         message: 'Successfully updated reading list',
