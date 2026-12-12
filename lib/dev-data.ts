@@ -12,6 +12,9 @@ export const devBooks: Book[] = [
         spineColor: "#2C5530",
         textColor: "#FFFFFF",
         slug: "/books/9780156030304",
+        pageCount: 180,
+        progress: null,
+        highlightCount: 7,
         summary: `# The Great Gatsby
 
 ## Plot Summary
@@ -50,6 +53,8 @@ A masterpiece of American literature that remains relevant today.
         spineColor: "#8B4513",
         textColor: "#FFFFFF",
         slug: "/books/9780743273565",
+        pageCount: 336,
+        progress: null,
         summary: `# To Kill a Mockingbird
 
 ## Overview
@@ -64,5 +69,19 @@ A powerful story about racial injustice and growing up in the American South.
 This book taught me about empathy and justice in a way that few others have.
 
 *Rating: 8/10*`
-    }
+    },
+    {
+        ISBN: "9780141439518",
+        title: "Pride and Prejudice",
+        author: "Jane Austen",
+        date: "",
+        rating: 0,
+        coverImage: "/books/null.jpg",
+        spineColor: "#6B2D3C",
+        textColor: "#FFFFFF",
+        slug: "/books/9780141439518",
+        summary: "",
+        pageCount: 480,
+        progress: 42,
+    },
 ];

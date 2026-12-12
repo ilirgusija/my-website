@@ -133,26 +133,24 @@ function matches(book: Book, rw: ExportBook): boolean {
     return false;
 }
 
-/**
- * Highlights for one book, in reading order. Returns [] when Readwise isn't
- * configured or the book has none. Throws if Readwise can't be reached, except
- * during `next build`, so a failed revalidation keeps the page it already has.
- */
-export async function getBookHighlights(book: Book): Promise<Highlight[]> {
+// Readwise's export, or null when Readwise isn't configured or (during
+// `next build`) can't be reached. Throws otherwise, so a failed revalidation
+// keeps the page it already has.
+async function loadExport(): Promise<ExportBook[] | null> {
     const token = process.env.READWISE_TOKEN;
-    if (!token) return [];
-
-    let exported: ExportBook[];
+    if (!token) return null;
     try {
-        exported = await getExport(token);
+        return await getExport(token);
     } catch (error) {
         if (process.env.NEXT_PHASE === "phase-production-build") {
             console.warn(`Skipping Readwise highlights: ${(error as Error).message}`);
-            return [];
+            return null;
         }
         throw error;
     }
+}
 
+function highlightsFor(book: Book, exported: ExportBook[]): Highlight[] {
     const overrideIds = HIGHLIGHT_OVERRIDES[book.ISBN];
     const sources = overrideIds
         ? exported.filter((rw) => overrideIds.includes(rw.user_book_id))
@@ -179,4 +177,30 @@ export async function getBookHighlights(book: Book): Promise<Highlight[]> {
         }
     }
     return highlights;
+}
+
+/**
+ * Highlights for one book, in reading order. Returns [] when Readwise isn't
+ * configured or the book has none. Throws if Readwise can't be reached, except
+ * during `next build`, so a failed revalidation keeps the page it already has.
+ */
+export async function getBookHighlights(book: Book): Promise<Highlight[]> {
+    const exported = await loadExport();
+    return exported ? highlightsFor(book, exported) : [];
+}
+
+/**
+ * Each book with its number of shown highlights, for the flags on the shelf.
+ * Never throws: if Readwise can't be reached, the books keep any count they had.
+ */
+export async function withHighlightCounts(books: Book[]): Promise<Book[]> {
+    let exported: ExportBook[] | null;
+    try {
+        exported = await loadExport();
+    } catch (error) {
+        console.warn(`Highlight counts skipped: ${(error as Error).message}`);
+        return books;
+    }
+    if (!exported) return books;
+    return books.map((book) => ({ ...book, highlightCount: highlightsFor(book, exported!).length }));
 }

@@ -16,6 +16,23 @@ export interface Book {
     textColor: string;
     slug: string;
     summary: string;
+    // From the reading app's export. Null when it doesn't give one.
+    pageCount: number | null;
+    // Percent read, 0-100, for books still being read (empty `date`). Null otherwise.
+    progress: number | null;
+    // Readwise highlights shown on the site. Filled in by the books page.
+    highlightCount?: number;
+}
+
+/** A book that's been started but not finished. Its `date` is empty. */
+export function isReading(book: Pick<Book, "date">): boolean {
+    return !book.date;
+}
+
+/** Books still being read first, then the rest newest first. */
+export function compareBooks(a: Pick<Book, "date">, b: Pick<Book, "date">): number {
+    if (isReading(a) !== isReading(b)) return isReading(a) ? -1 : 1;
+    return new Date(b.date).getTime() - new Date(a.date).getTime();
 }
 
 interface LibraryBookRow {
@@ -29,6 +46,8 @@ interface LibraryBookRow {
     text_color: string;
     slug: string;
     summary: string;
+    page_count?: number | null;
+    progress?: number | null;
 }
 
 function rowToBook(row: LibraryBookRow): Book {
@@ -44,6 +63,9 @@ function rowToBook(row: LibraryBookRow): Book {
         textColor: row.text_color,
         slug: row.slug,
         summary: row.summary || "",
+        // getStaticProps can't serialize undefined, and older rows may lack the columns.
+        pageCount: row.page_count ?? null,
+        progress: row.progress ?? null,
     };
 }
 
@@ -65,7 +87,7 @@ export async function getAllBooks(): Promise<Book[]> {
         if (error) throw new Error(error.message);
 
         const books = ((data || []) as LibraryBookRow[]).map(rowToBook);
-        books.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        books.sort(compareBooks);
         return books;
     } catch(error) {
         if (process.env.NODE_ENV === 'development') {

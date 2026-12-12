@@ -2,12 +2,13 @@ import { Box, Button, Flex, Heading, Image, Text } from "@chakra-ui/react";
 import React from "react";
 import { useRouter } from "next/router";
 import { Book } from "../lib/books";
-import { formatDate } from "../lib/formatDate";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { StarRating } from "./StarRating";
 import { PAPER_TEXTURE } from "./paperTexture";
-import { spineTitle } from "../lib/bookText";
+import { readStatus, spineTitle } from "../lib/bookText";
 import { BookHighlights } from "./BookHighlights";
+import { bookendYearBefore, highlightFlags, ribbonAt, spineThickness } from "../lib/shelf";
+import { StackDetails, StackYear } from "./ShelfDetails";
 import type { Highlight } from "../lib/highlights";
 
 // Height of the fixed top bar on phones (Chakra size 12).
@@ -95,6 +96,7 @@ export function BookStack({ books }: BookStackProps) {
         <Flex direction="column" gap="3px">
             {books.map((book, index) => {
                 const isOpen = index === openIndex;
+                const year = bookendYearBefore(books, index);
                 return (
                     <Box
                         key={book.slug}
@@ -103,6 +105,7 @@ export function BookStack({ books }: BookStackProps) {
                         }}
                         scrollMarginTop={`${MOBILE_NAV_HEIGHT + 8}px`}
                     >
+                        {year && <StackYear year={year} />}
                         <Box
                             as="button"
                             type="button"
@@ -114,13 +117,16 @@ export function BookStack({ books }: BookStackProps) {
                             gap={3}
                             w={isOpen ? "100%" : `${spineWidthPercent(book.title)}%`}
                             mx="auto"
-                            minH="44px"
+                            // Thicker books are thicker spines: 44px (still a comfortable
+                            // tap) up to 68px, by page count.
+                            minH={`${Math.round(44 + 24 * spineThickness(book.pageCount))}px`}
                             py={2}
                             px={4}
                             position={isOpen ? "sticky" : "relative"}
                             top={isOpen ? `${MOBILE_NAV_HEIGHT}px` : undefined}
                             zIndex={isOpen ? 10 : undefined}
-                            overflow="hidden"
+                            // Visible, so highlight flags and the ribbon can poke out the ends.
+                            overflow="visible"
                             borderRadius="2px"
                             textAlign="left"
                             bg={book.spineColor}
@@ -134,7 +140,13 @@ export function BookStack({ books }: BookStackProps) {
                                 inset={0}
                                 pointerEvents="none"
                                 opacity={0.2}
+                                borderRadius="2px"
                                 backgroundImage={PAPER_TEXTURE}
+                            />
+                            <StackDetails
+                                flags={highlightFlags(book)}
+                                ribbon={ribbonAt(book)}
+                                hidden={isOpen}
                             />
                             <Text
                                 position="relative"
@@ -192,9 +204,9 @@ export function BookStack({ books }: BookStackProps) {
                                         <Text color="text.muted" mt={1}>
                                             {book.author}
                                         </Text>
-                                        <StarRating rating={book.rating} size="18px" mt={2} />
+                                        {book.date && <StarRating rating={book.rating} size="18px" mt={2} />}
                                         <Text color="text.muted" fontSize="sm" mt={1}>
-                                            Read {formatDate(book.date) ?? book.date}
+                                            {readStatus(book)}
                                         </Text>
                                     </Box>
                                 </Flex>

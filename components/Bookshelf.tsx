@@ -14,6 +14,8 @@ import { useRouter } from "next/router";
 import { BookStack } from "./BookStack";
 import { PAPER_TEXTURE } from "./paperTexture";
 import { authorSurname, spineTitle } from "../lib/bookText";
+import { bookendYearBefore, highlightFlags, ribbonAt, spineThickness } from "../lib/shelf";
+import { SpineDetails, YearMark } from "./ShelfDetails";
 
 interface BookshelfProps {
   books: Book[];
@@ -57,6 +59,8 @@ function useIsLarge(): boolean {
 // Room left and right of the books inside the scroller, so the first and last
 // spines aren't hidden under the arrow overlays.
 const EDGE_PAD = 56;
+// Space under the books for reading ribbons to hang over the shelf's front edge.
+const RIBBON_ROOM = 16;
 
 function DesktopShelf({ books }: BookshelfProps) {
   const router = useRouter();
@@ -71,14 +75,21 @@ function DesktopShelf({ books }: BookshelfProps) {
   const viewportRef = React.useRef<HTMLDivElement>(null);
 
   const scale = isLarge ? 1.4 : 1.2;
-  const width = Math.round(41.5 * scale);
   const interBookGap = isLarge ? 6 : 5;
   const height = Math.round(220 * scale);
+  // Covers are all the same width; only the spines follow page counts.
+  const coverPx = Math.round(41.5 * scale) * 4;
 
-  const spineWidth = `${width}px`;
-  const coverWidth = `${width * 4}px`;
-  const bookWidth = `${width * 5}px`;
+  const coverWidth = `${coverPx}px`;
   const bookHeight = `${height}px`;
+
+  // Spine width from page count: 32 to 66px before scaling (45 to 92px on large
+  // screens). The thinnest still fits two lines of title.
+  const spineWidths = React.useMemo(
+    () => books.map((b) => Math.round((32 + 34 * spineThickness(b.pageCount)) * scale)),
+    [books, scale]
+  );
+  const bookRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
 
   const updateEdges = React.useCallback(() => {
     const el = viewportRef.current;
@@ -124,8 +135,11 @@ function DesktopShelf({ books }: BookshelfProps) {
         updateEdges();
         return;
       }
-      const bookLeft = EDGE_PAD + bookIndex * (width + interBookGap);
-      const bookRight = bookLeft + width * 5;
+      const bookEl = bookRefs.current[bookIndex];
+      if (!bookEl) return;
+      // offsetLeft is the book's place in the scrolled content, whatever the scroll.
+      const bookLeft = bookEl.offsetLeft;
+      const bookRight = bookLeft + spineWidths[bookIndex] + coverPx;
       const pad = EDGE_PAD + 24;
       let target = el.scrollLeft;
       if (target < bookRight + pad - el.clientWidth) target = bookRight + pad - el.clientWidth;
@@ -139,7 +153,7 @@ function DesktopShelf({ books }: BookshelfProps) {
     reveal();
     const t = setTimeout(reveal, 520);
     return () => clearTimeout(t);
-  }, [bookIndex, updateEdges, width, interBookGap]);
+  }, [bookIndex, updateEdges, spineWidths, coverPx]);
 
   // Hovering an arrow with a mouse glides the shelf at a steady speed until
   // the pointer leaves or the shelf runs out. Time-based, one frame at a time,
@@ -252,18 +266,41 @@ function DesktopShelf({ books }: BookshelfProps) {
           ref={viewportRef}
           onScroll={onScroll}
           px={`${EDGE_PAD}px`}
-          pt="12px"
+          // Room above for highlight flags and the hover lift; below, ribbons hang
+          // over the front of the shelf, which is pulled up behind them.
+          pt="20px"
+          pb={`${RIBBON_ROOM}px`}
+          position="relative"
+          zIndex={1}
           sx={{
             scrollbarWidth: "none",
             "&::-webkit-scrollbar": { display: "none" },
             overscrollBehaviorX: "contain",
             WebkitOverflowScrolling: "touch",
+            // Pull a closed book out a little on hover, as if about to take it.
+            "@media (hover: hover)": {
+              "& > button[data-book]:not([data-open]):hover": {
+                transform: "translateY(-7px)",
+              },
+            },
           }}
         >
           {books.map((book, index) => {
+            const isOpen = bookIndex === index;
+            const spineWidth = `${spineWidths[index]}px`;
+            const bookWidth = `${spineWidths[index] + coverPx}px`;
+            const bookendYear = bookendYearBefore(books, index);
             return (
+              <React.Fragment key={book.slug}>
+              {bookendYear && (
+                <YearMark year={bookendYear} height={Math.round(height * 0.6)} />
+              )}
               <button
-                key={book.title}
+                ref={(el) => {
+                  bookRefs.current[index] = el;
+                }}
+                data-book=""
+                data-open={isOpen ? "" : undefined}
                 onClick={() => {
                   if (index === bookIndex) {
                     // Close the book - update router to clear the slug
@@ -281,11 +318,12 @@ function DesktopShelf({ books }: BookshelfProps) {
                   justifyContent: "flex-start",
                   outline: "none",
                   flexShrink: 0,
-                  width: bookIndex === index ? bookWidth : spineWidth,
+                  width: isOpen ? bookWidth : spineWidth,
+                  position: "relative",
                   perspective: "1000px",
                   WebkitPerspective: "1000px",
                   gap: "0px",
-                  transition: "width 500ms ease",
+                  transition: "width 500ms ease, transform 180ms ease",
                   willChange: "auto",
                 }}
               >
@@ -339,7 +377,7 @@ function DesktopShelf({ books }: BookshelfProps) {
                       letterSpacing="0"
                       style={{ writingMode: "vertical-rl" }}
                       maxHeight={`${height - Math.round(70 * scale)}px`}
-                      maxWidth={`${width - 6}px`}
+                      maxWidth={`${spineWidths[index] - 6}px`}
                       overflow="hidden"
                     >
                       {spineTitle(book.title)}
@@ -367,24 +405,10 @@ function DesktopShelf({ books }: BookshelfProps) {
                     }) rotateZ(0deg) skew(0deg, 0deg)`}
                   transition={"all 500ms ease"}
                   willChange="auto"
-                  filter="brightness(0.8) contrast(2)"
                   style={{
                     transformStyle: "preserve-3d",
                   }}
                 >
-                  <span
-                    style={{
-                      pointerEvents: "none",
-                      position: "absolute",
-                      top: 0,
-                      right: 0,
-                      zIndex: 50,
-                      height: bookHeight,
-                      width: coverWidth,
-                      opacity: 0.4,
-                      backgroundImage: PAPER_TEXTURE,
-                    }}
-                  />
                   <span
                     style={{
                       pointerEvents: "none",
@@ -414,13 +438,21 @@ function DesktopShelf({ books }: BookshelfProps) {
                     decoding="async"
                   />
                 </Box>
+                <SpineDetails
+                  flags={highlightFlags(book)}
+                  ribbon={ribbonAt(book)}
+                  hidden={isOpen}
+                />
               </button>
+              </React.Fragment>
             );
           })}
         </HStack>
         {/* The shelf the books stand on. */}
         <Box
           height="18px"
+          mt={`-${RIBBON_ROOM}px`}
+          position="relative"
           mx="12px"
           borderRadius="3px"
           bg="linear-gradient(to bottom, #a8774c 0%, #8a5d38 35%, #6e4829 100%)"
