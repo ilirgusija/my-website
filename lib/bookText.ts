@@ -1,3 +1,5 @@
+import { formatDate } from "./formatDate";
+
 // Display helpers for book titles and authors.
 
 // The reading app exports most names as "Last, First" (and several authors
@@ -45,4 +47,12 @@ export function spineTitle(title: string): string {
         if (m && !/^(The|A|An)$/.test(m[1])) t = m[1];
     }
     return t.replace(/^["“](.*)["”]$/, "$1").trim();
+}
+
+/** "Read 11 December 2026", or "Reading now, 42% in" for a book not yet finished. */
+export function readStatus(book: { date: string; progress?: number | null }): string {
+    if (!book.date) {
+        return book.progress != null ? `Reading now, ${Math.round(book.progress)}% in` : "Reading now";
+    }
+    return `Read ${formatDate(book.date) ?? book.date}`;
 }

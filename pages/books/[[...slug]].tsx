@@ -11,19 +11,25 @@ import { GetStaticPropsContext } from "next";
 import Layout from "../../components/Layout";
 import { Prose } from "@nikolovlazar/chakra-ui-prose";
 import { Book, getAllBooks, getBookSlugsOnly, getBook, Content } from "../../lib/books";
-import { formatDate } from "../../lib/formatDate";
 import { Bookshelf } from "../../components/Bookshelf";
 import { NextSeo } from "next-seo";
 import type { NextPageWithLayout } from "../_app";
 import { MarkdownRenderer } from "../../components/MarkdownRenderer";
 import { StarRating, formatRating } from "../../components/StarRating";
 import { BookHighlights } from "../../components/BookHighlights";
-import { getBookHighlights, Highlight } from "../../lib/highlights";
+import { getBookHighlights, withHighlightCounts, Highlight } from "../../lib/highlights";
+import { readStatus } from "../../lib/bookText";
 
 interface BooksProps {
     books: Book[];
     book?: Content<Book>;
     highlights?: Highlight[];
+}
+
+function seoDescription(b: Book): string {
+    const parts = [`By: ${b.author}`, readStatus(b)];
+    if (b.date) parts.push(`Rating: ${formatRating(b.rating)}`);
+    return parts.join(" - ");
 }
 
 const Books: NextPageWithLayout<BooksProps> = ({ books, book, highlights = [] }: BooksProps) => {
@@ -32,10 +38,10 @@ const Books: NextPageWithLayout<BooksProps> = ({ books, book, highlights = [] }:
             <>
                 <NextSeo
                     title={book.metadata.title}
-                    description={`By: ${book.metadata.author} - Read: ${formatDate(book.metadata.date) ?? book.metadata.date} - Rating: ${formatRating(book.metadata.rating)}`}
+                    description={seoDescription(book.metadata)}
                     openGraph={{
                         title: book.metadata.title,
-                        description: `By: ${book.metadata.author} - Read: ${formatDate(book.metadata.date) ?? book.metadata.date} - Rating: ${formatRating(book.metadata.rating)}`,
+                        description: seoDescription(book.metadata),
                     }}
                 />
                 <Stack spacing={3}>
@@ -43,9 +49,9 @@ const Books: NextPageWithLayout<BooksProps> = ({ books, book, highlights = [] }:
                         <VStack align="flex-start" flexGrow={1}>
                             <Heading size="xl">{book.metadata.title}</Heading>
                             <Text color="text.muted" fontSize="xl">
-                                By: {book.metadata.author} - Read: {formatDate(book.metadata.date) ?? book.metadata.date}
+                                By: {book.metadata.author} - {readStatus(book.metadata)}
                             </Text>
-                            <StarRating rating={book.metadata.rating} size="20px" />
+                            {book.metadata.date && <StarRating rating={book.metadata.rating} size="20px" />}
                         </VStack>
                     </Flex>
                     <Prose>
@@ -104,7 +110,7 @@ export async function getStaticProps({ params }: GetStaticPropsContext) {
             },
         };
     }
-    const books = await getAllBooks();
+    const books = await withHighlightCounts(await getAllBooks());
 
     if (!params || !params.slug || params.slug.length === 0) {
     return {

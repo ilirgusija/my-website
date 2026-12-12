@@ -21,6 +21,9 @@ export interface ProcessedBook {
     textColor: string;
     slug: string;
     summary: string;
+    pageCount: number | null;
+    // Percent read (0-100), only for books still being read.
+    progress: number | null;
     // From the reading app's export; not stored. Export images are named `${readingListId}.jpeg`.
     readingListId?: string;
 }
@@ -36,7 +39,12 @@ interface LibraryBookRow {
     text_color: string;
     slug: string;
     summary: string;
+    page_count: number | null;
+    progress: number | null;
 }
+
+// Added by the 20261212 migration. Until it's applied, sync without them.
+const NEWER_COLUMNS = ['page_count', 'progress'] as const;
 
 function rgbToHex(r: number, g: number, b: number): string {
     const toHex = (n: number) => Math.round(n).toString(16).padStart(2, '0');
@@ -136,6 +144,8 @@ function rowToBook(row: LibraryBookRow): ProcessedBook {
         textColor: row.text_color,
         slug: row.slug,
         summary: row.summary || '',
+        pageCount: row.page_count ?? null,
+        progress: row.progress ?? null,
     };
 }
 
@@ -151,7 +161,23 @@ function bookToRow(book: ProcessedBook): LibraryBookRow {
         text_color: book.textColor,
         slug: book.slug,
         summary: book.summary || '',
+        page_count: book.pageCount,
+        progress: book.progress,
     };
+}
+
+// First non-empty value among a column's possible spellings.
+function field(record: Record<string, string>, ...names: string[]): string {
+    for (const name of names) {
+        const value = (record[name] || '').trim();
+        if (value) return value;
+    }
+    return '';
+}
+
+function positiveNumber(raw: string): number | null {
+    const n = Number(raw.replace(/[%,\s]/g, ''));
+    return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 function getSupabaseBooksBucket(): string {
@@ -225,9 +251,24 @@ export function csvToJSON(
             .trim()
             .toUpperCase();
 
+        const startedReading = field(record, 'Started Reading', 'Started Reading ', 'started reading', 'StartedReading');
+
         if (!isbn || !title) continue;
-        if (!finishedReading) continue;
         if (didNotFinish === 'Y' || didNotFinish === 'YES') continue;
+        // Finished books, plus books started and not yet finished (shown with a ribbon).
+        const reading = !finishedReading && !!startedReading;
+        if (!finishedReading && !reading) continue;
+
+        const pages = positiveNumber(field(record, 'Page Count', 'Pages', 'Number of Pages', 'Page count'));
+        const pageCount = pages ? Math.round(pages) : null;
+        let progress: number | null = null;
+        if (reading) {
+            const percent = positiveNumber(field(record, 'Current Percentage', 'Progress', 'Percent Complete'));
+            const currentPage = positiveNumber(field(record, 'Current Page'));
+            if (percent !== null) progress = percent;
+            else if (currentPage !== null && pageCount) progress = (100 * currentPage) / pageCount;
+            if (progress !== null) progress = Math.min(100, Math.max(0, Math.round(progress)));
+        }
 
         const existing = existingByIsbn.get(isbn);
         const rawRating = Number(record['Rating'] || 0);
@@ -237,18 +278,25 @@ export function csvToJSON(
             ISBN: isbn,
             title,
             author: (record['Authors'] || 'Unknown').trim() || 'Unknown',
-            date: finishedReading,
+            date: reading ? '' : finishedReading,
             rating,
             coverImage: getSupabaseBooksCoverUrl(isbn),
             spineColor: existing?.spineColor || '#FFFFFF',
             textColor: existing?.textColor || '#000000',
             slug: `/books/${isbn}`,
             summary: record['Notes'] || existing?.summary || '',
+            pageCount,
+            progress,
             readingListId: (record['Reading List ID'] || '').trim() || undefined,
         });
     }
 
-    books.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    // Books still being read first, then newest first.
+    books.sort((a, b) =>
+        !a.date !== !b.date
+            ? !a.date ? -1 : 1
+            : new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
     return books;
 }
 
@@ -370,13 +418,25 @@ export async function syncBooksFromCsv(
     const books = await applyBookColors(parsedBooks, existingByIsbn, supabase, fetchMissingCovers);
     if (books.length === 0) return [];
 
-    const rows = books.map(bookToRow);
+    let rows: Partial<LibraryBookRow>[] = books.map(bookToRow);
     const BATCH_SIZE = 100;
     for (let i = 0; i < rows.length; i += BATCH_SIZE) {
         const batch = rows.slice(i, i + BATCH_SIZE);
-        const { error } = await supabase.from('library_books').upsert(batch, {
+        let { error } = await supabase.from('library_books').upsert(batch, {
             onConflict: 'isbn',
         });
+        if (error && NEWER_COLUMNS.some((c) => error!.message.includes(`'${c}'`))) {
+            // The page_count/progress migration hasn't been applied yet. Sync the rest.
+            console.warn(`library_books is missing newer columns; syncing without them: ${error.message}`);
+            rows = rows.map((row) => {
+                const copy = { ...row };
+                for (const c of NEWER_COLUMNS) delete copy[c];
+                return copy;
+            });
+            ({ error } = await supabase.from('library_books').upsert(rows.slice(i, i + BATCH_SIZE), {
+                onConflict: 'isbn',
+            }));
+        }
         if (error) throw new Error(`Failed to upsert books: ${error.message}`);
     }
 
