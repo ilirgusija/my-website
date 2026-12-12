@@ -1,10 +1,15 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { saveCoverForBook } from '../../scripts/generate-content';
+import { saveCoverForBook, isbnForReadingListId, hasStoredCover } from '../../scripts/generate-content';
 
-// POST /api/upload-book-cover?isbn=978...
+// POST /api/upload-book-cover?id={readingListId}   (or ?isbn=978...)
 // Header x-api-key: UPLOAD_API_KEY. Body: the raw image file (JPEG or PNG).
 // Stores the cover for a book that's already in the library and sets its spine colour.
 // Never replaces an existing cover.
+//
+// The Shortcut posts every file in the export's images folder with ?id= set to the
+// file's name (the reading app names each image by its own id). Anything that isn't a
+// book on the shelf, or already has a cover, is skipped with a 200 before the body is
+// read, so the Shortcut does no filtering of its own.
 
 export const config = {
   api: { bodyParser: false },
@@ -50,10 +55,42 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return;
   }
 
-  const isbn = typeof req.query.isbn === 'string' ? req.query.isbn.trim() : '';
-  if (!/^[0-9Xx-]{10,17}$/.test(isbn)) {
+  // ?id= may come with the file's extension; drop it.
+  const id = typeof req.query.id === 'string' ? req.query.id.trim().replace(/\.[A-Za-z0-9]+$/, '') : '';
+  let isbn = typeof req.query.isbn === 'string' ? req.query.isbn.trim() : '';
+  if (id) {
+    if (!/^[A-Za-z0-9-]{1,64}$/.test(id)) {
+      console.log(`upload-book-cover: skipped ${JSON.stringify(req.query.id)} (not a reading-list id)`);
+      res.status(200).json({ message: 'Skipped: not a reading-list id', skipped: true });
+      return;
+    }
+    try {
+      isbn = (await isbnForReadingListId(id)) || '';
+    } catch (error) {
+      console.error(`Error looking up ${id}:`, error);
+      res.status(500).json({ message: 'Error looking up book' });
+      return;
+    }
+    if (!isbn) {
+      console.log(`upload-book-cover: skipped ${id} (not on the shelf)`);
+      res.status(200).json({ message: 'Skipped: not on the shelf', skipped: true });
+      return;
+    }
+  } else if (!/^[0-9Xx-]{10,17}$/.test(isbn)) {
     console.warn(`upload-book-cover: bad isbn ${JSON.stringify(req.query.isbn)}`);
-    res.status(400).json({ message: 'Bad Request: isbn query parameter is missing or invalid' });
+    res.status(400).json({ message: 'Bad Request: id or isbn query parameter is missing or invalid' });
+    return;
+  }
+
+  try {
+    if (await hasStoredCover(isbn)) {
+      console.log(`upload-book-cover: skipped ${isbn} (already has a cover)`);
+      res.status(200).json({ message: `Skipped: ${isbn} already has a cover`, skipped: true });
+      return;
+    }
+  } catch (error) {
+    console.error(`Error checking cover for ${isbn}:`, error);
+    res.status(500).json({ message: 'Error checking cover' });
     return;
   }
 

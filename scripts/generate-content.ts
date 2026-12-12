@@ -24,7 +24,8 @@ export interface ProcessedBook {
     pageCount: number | null;
     // Percent read (0-100), only for books still being read.
     progress: number | null;
-    // From the reading app's export; not stored. Export images are named `${readingListId}.jpeg`.
+    // The reading app's own id. Export images are named `${readingListId}.jpeg`, so the
+    // cover route uses it to find which book an image belongs to.
     readingListId?: string;
 }
 
@@ -41,10 +42,11 @@ interface LibraryBookRow {
     summary: string;
     page_count: number | null;
     progress: number | null;
+    reading_list_id: string | null;
 }
 
-// Added by the 20261212 migration. Until it's applied, sync without them.
-const NEWER_COLUMNS = ['page_count', 'progress'] as const;
+// Added by the 20261212 migrations. Until one is applied, sync without it.
+const NEWER_COLUMNS = ['page_count', 'progress', 'reading_list_id'] as const;
 
 function rgbToHex(r: number, g: number, b: number): string {
     const toHex = (n: number) => Math.round(n).toString(16).padStart(2, '0');
@@ -146,6 +148,7 @@ function rowToBook(row: LibraryBookRow): ProcessedBook {
         summary: row.summary || '',
         pageCount: row.page_count ?? null,
         progress: row.progress ?? null,
+        readingListId: row.reading_list_id || undefined,
     };
 }
 
@@ -163,6 +166,7 @@ function bookToRow(book: ProcessedBook): LibraryBookRow {
         summary: book.summary || '',
         page_count: book.pageCount,
         progress: book.progress,
+        reading_list_id: book.readingListId || null,
     };
 }
 
@@ -447,12 +451,13 @@ export async function syncBooksFromCsv(
         let { error } = await supabase.from('library_books').upsert(batch, {
             onConflict: 'isbn',
         });
-        if (error && NEWER_COLUMNS.some((c) => error!.message.includes(`'${c}'`))) {
-            // The page_count/progress migration hasn't been applied yet. Sync the rest.
-            console.warn(`library_books is missing newer columns; syncing without them: ${error.message}`);
+        const missingColumns = error ? NEWER_COLUMNS.filter((c) => error!.message.includes(`'${c}'`)) : [];
+        if (missingColumns.length > 0) {
+            // A newer migration hasn't been applied yet. Sync the rest.
+            console.warn(`library_books is missing newer columns; syncing without them: ${error!.message}`);
             rows = rows.map((row) => {
                 const copy = { ...row };
-                for (const c of NEWER_COLUMNS) delete copy[c];
+                for (const c of missingColumns) delete copy[c];
                 return copy;
             });
             ({ error } = await supabase.from('library_books').upsert(rows.slice(i, i + BATCH_SIZE), {
@@ -493,6 +498,31 @@ export async function findBooksMissingCovers(books: ProcessedBook[]): Promise<Pr
         if (!data || data.length < PAGE) break;
     }
     return books.filter((b) => !present.has(`${b.ISBN}.jpg`));
+}
+
+// The ISBN of the book with this reading-list id, if it's in the library.
+export async function isbnForReadingListId(readingListId: string): Promise<string | null> {
+    const supabase = getSupabaseClient();
+    if (!supabase) throw new Error('Supabase not configured.');
+    const { data, error } = await supabase
+        .from('library_books')
+        .select('isbn')
+        .ilike('reading_list_id', readingListId)
+        .limit(1);
+    if (error) throw new Error(`Failed to look up reading-list id: ${error.message}`);
+    return data && data.length > 0 ? (data[0] as { isbn: string }).isbn : null;
+}
+
+// Whether a cover is already in storage for this ISBN.
+export async function hasStoredCover(isbn: string): Promise<boolean> {
+    const supabase = getSupabaseClient();
+    if (!supabase) throw new Error('Supabase not configured.');
+    const name = `${isbn}.jpg`;
+    const { data, error } = await supabase.storage
+        .from(getSupabaseBooksBucket())
+        .list(getSupabaseBooksPrefix().replace(/\/$/, ''), { search: name, limit: 10 });
+    if (error) throw new Error(`Failed to check cover: ${error.message}`);
+    return (data || []).some((obj) => obj.name === name);
 }
 
 // Store an uploaded cover for a book already in library_books and set its spine colours.
