@@ -40,16 +40,19 @@ function isJpegOrPng(buf: Buffer): boolean {
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
+    console.warn(`upload-book-cover: rejected ${req.method} request`);
     res.status(405).json({ message: 'Method not allowed' });
     return;
   }
   if (req.headers['x-api-key'] !== process.env.UPLOAD_API_KEY) {
+    console.warn('upload-book-cover: missing or wrong x-api-key');
     res.status(401).json({ message: 'Unauthorized' });
     return;
   }
 
   const isbn = typeof req.query.isbn === 'string' ? req.query.isbn.trim() : '';
   if (!/^[0-9Xx-]{10,17}$/.test(isbn)) {
+    console.warn(`upload-book-cover: bad isbn ${JSON.stringify(req.query.isbn)}`);
     res.status(400).json({ message: 'Bad Request: isbn query parameter is missing or invalid' });
     return;
   }
@@ -58,10 +61,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     image = await readBody(req);
   } catch {
+    console.warn(`upload-book-cover: image for ${isbn} is over 4 MB`);
     res.status(413).json({ message: 'Image is larger than 4 MB' });
     return;
   }
   if (!isJpegOrPng(image)) {
+    console.warn(
+      `upload-book-cover: body for ${isbn} is not JPEG/PNG (${image.length} bytes, content-type ${req.headers['content-type']})`
+    );
     res.status(400).json({ message: 'Bad Request: body must be a JPEG or PNG image' });
     return;
   }
@@ -69,20 +76,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const result = await saveCoverForBook(isbn, image);
     if (result === 'not-in-library') {
+      console.warn(`upload-book-cover: ${isbn} is not in the library`);
       res.status(404).json({ message: `No book with ISBN ${isbn} in the library` });
       return;
     }
     if (result === 'already-has-cover') {
+      console.warn(`upload-book-cover: ${isbn} already has a cover`);
       res.status(409).json({ message: `Book ${isbn} already has a cover` });
       return;
     }
-    // Refresh the shelf only. The book's own page refreshes within the hour (ISR) or is
-    // built on its first visit; a failed refresh shouldn't fail the upload.
-    try {
-      await res.revalidate('/books');
-    } catch (error) {
-      console.error('Failed to revalidate /books:', error);
+    // Refresh the shelf and this book's page (other book pages pick up the new spine
+    // colour within the hour). A failed refresh shouldn't fail the upload.
+    for (const path of ['/books', `/books/${isbn}`]) {
+      try {
+        await res.revalidate(path);
+      } catch (error) {
+        console.error(`Failed to revalidate ${path}:`, error);
+      }
     }
+    console.log(`Saved cover for ${isbn}`);
     res.status(200).json({ message: `Saved cover for ${isbn}` });
   } catch (error) {
     console.error(`Error saving cover for ${isbn}:`, error);
