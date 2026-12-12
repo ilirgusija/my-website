@@ -167,9 +167,14 @@ function bookToRow(book: ProcessedBook): LibraryBookRow {
 }
 
 // First non-empty value among a column's possible spellings.
+// Header names vary in case and spacing between exports, so match them loosely.
+const headerKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
 function field(record: Record<string, string>, ...names: string[]): string {
-    for (const name of names) {
-        const value = (record[name] || '').trim();
+    const wanted = new Set(names.map(headerKey));
+    for (const [key, raw] of Object.entries(record)) {
+        if (!wanted.has(headerKey(key))) continue;
+        const value = (raw || '').trim();
         if (value) return value;
     }
     return '';
@@ -231,6 +236,14 @@ export function csvToJSON(
 
     const books: ProcessedBook[] = [];
 
+    // Logged so the real export's column names can be checked in the deployment logs.
+    if (records[0]) console.log(`Reading list CSV columns: ${Object.keys(records[0]).join(' | ')}`);
+    const hasPageCount = records[0] && field(
+        Object.fromEntries(Object.keys(records[0]).map((k) => [k, 'x'])),
+        'Page Count', 'Pages', 'Number of Pages', 'Page Count (Print)'
+    );
+    if (records[0] && !hasPageCount) console.warn('Reading list CSV has no page count column; spines will use the default width.');
+
     for (const record of records) {
         const isbn = (record['ISBN-13'] || '').trim();
         const title = (record['Title'] || '').trim();
@@ -251,7 +264,7 @@ export function csvToJSON(
             .trim()
             .toUpperCase();
 
-        const startedReading = field(record, 'Started Reading', 'Started Reading ', 'started reading', 'StartedReading');
+        const startedReading = field(record, 'Started Reading');
 
         if (!isbn || !title) continue;
         if (didNotFinish === 'Y' || didNotFinish === 'YES') continue;
@@ -259,7 +272,7 @@ export function csvToJSON(
         const reading = !finishedReading && !!startedReading;
         if (!finishedReading && !reading) continue;
 
-        const pages = positiveNumber(field(record, 'Page Count', 'Pages', 'Number of Pages', 'Page count'));
+        const pages = positiveNumber(field(record, 'Page Count', 'Pages', 'Number of Pages', 'Page Count (Print)'));
         const pageCount = pages ? Math.round(pages) : null;
         let progress: number | null = null;
         if (reading) {
