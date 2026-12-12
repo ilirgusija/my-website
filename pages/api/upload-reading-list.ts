@@ -63,15 +63,31 @@ export default async function handler(
       console.log('Syncing uploaded CSV to Supabase...');
       // ?covers=export: covers come from the export zip, so skip the online lookup.
       const coversFromExport = req.query.covers === 'export';
+      const started = Date.now();
       const newBooks = await syncBooksFromCsv(csvData, { fetchMissingCovers: !coversFromExport });
-      console.log(`Successfully processed ${newBooks.length} books`);
+      console.log(`Synced ${newBooks.length} books in ${Date.now() - started}ms`);
       
-      // Rebuild the shelf now. Book pages refresh on their own within the hour (ISR), and a
-      // new book's page is built on its first visit, so they aren't revalidated here: doing
-      // all of them in one request (each render reading Supabase and Readwise) can run past the
-      // function's time limit.
-      console.log('Revalidating /books...');
+      // Every book page carries the whole shelf, so refresh them all, or clicking a book
+      // shows a shelf from before this sync. A few at a time, and stop well inside the
+      // function's time limit; any left over refresh on their own within the hour (ISR).
       await res.revalidate("/books");
+      const deadline = started + 45_000;
+      const queue = newBooks.map((b) => b.slug);
+      const total = queue.length;
+      let refreshed = 0;
+      const worker = async () => {
+        while (queue.length && Date.now() < deadline) {
+          const path = queue.shift()!;
+          try {
+            await res.revalidate(path);
+            refreshed++;
+          } catch (revalidateError) {
+            console.error(`Failed to revalidate ${path}:`, revalidateError);
+          }
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      console.log(`Revalidated /books and ${refreshed}/${total} book pages by ${Date.now() - started}ms`);
 
       const missing = await findBooksMissingCovers(newBooks);
       res.status(200).json({
