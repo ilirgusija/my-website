@@ -19,6 +19,7 @@ import { StarRating, formatRating } from "../../components/StarRating";
 import { BookHighlights } from "../../components/BookHighlights";
 import { getBookHighlights, withHighlightCounts, Highlight } from "../../lib/highlights";
 import { readStatus } from "../../lib/bookText";
+import { withPageCounts } from "../../lib/pageCounts";
 
 interface BooksProps {
     books: Book[];
@@ -110,7 +111,7 @@ export async function getStaticProps({ params }: GetStaticPropsContext) {
             },
         };
     }
-    const books = await withHighlightCounts(await getAllBooks());
+    const books = await withPageCounts(await withHighlightCounts(await getAllBooks()));
 
     if (!params || !params.slug || params.slug.length === 0) {
     return {

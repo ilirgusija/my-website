@@ -1,4 +1,4 @@
-// Small touches on the shelf: highlight flags, the reading ribbon and bookends.
+// Small touches on the shelf: highlight flags, the reading ribbon and year marks.
 // Positions come from lib/shelf, measured from the front cover.
 
 import { Box, Flex, Text } from "@chakra-ui/react";
@@ -6,7 +6,6 @@ import React from "react";
 import type { Flag } from "../lib/shelf";
 
 const RIBBON = "#A3243A";
-const BRONZE = "linear-gradient(to right, #9a8463, #6b5940 60%, #574732)";
 
 // On the desktop shelf the spine faces you and the front cover is its right edge.
 const fromLeft = (at: number) => `${(1 - at) * 100}%`;
@@ -59,36 +58,36 @@ export function SpineDetails({ flags, ribbon, hidden }: SpineDetailsProps) {
     );
 }
 
-/** A pair of bookends standing at the start of a year's books. */
-export function Bookends({ year, height }: { year: string; height: number }) {
-    const plate = (
-        <Box width="5px" height={`${height}px`} bg={BRONZE} borderTopRadius="2px" boxShadow="1px 0 2px rgba(0,0,0,0.25)" />
-    );
+/** Marks where a year's books start: a hairline with the year set small beneath it. */
+export function YearMark({ year, height }: { year: string; height: number }) {
     return (
         <Flex
             alignSelf="flex-end"
-            align="flex-end"
+            direction="column"
+            align="center"
+            justify="flex-end"
+            gap="10px"
             flexShrink={0}
-            gap="2px"
-            title={`Read in ${year}`}
+            height={`${height}px`}
+            px="6px"
             aria-label={`Books read in ${year}`}
-            position="relative"
         >
-            {plate}
+            <Box flex={1} width="1px" bg="border.subtle" />
             <Text
                 as="span"
-                fontSize="10px"
-                letterSpacing="0.08em"
+                fontSize="11px"
+                letterSpacing="0.16em"
                 color="text.muted"
                 lineHeight="1"
-                pb="6px"
-                style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
                 userSelect="none"
+                style={{
+                    writingMode: "vertical-rl",
+                    transform: "rotate(180deg)",
+                    fontVariantNumeric: "oldstyle-nums",
+                }}
             >
                 {year}
             </Text>
-            {plate}
-            <Box position="absolute" bottom={0} left={0} right={0} height="3px" bg={BRONZE} borderRadius="1px" />
         </Flex>
     );
 }
@@ -130,12 +129,18 @@ export function StackDetails({ flags, ribbon, hidden }: SpineDetailsProps) {
     );
 }
 
-/** The phone stack's version of bookends: the year, set between two short rules. */
+/** The phone stack's year mark: the year, set between two hairlines. */
 export function StackYear({ year }: { year: string }) {
     return (
         <Flex align="center" gap={3} mt={3} mb={1} px="7%" aria-label={`Books read in ${year}`}>
             <Box flex={1} height="1px" bg="border.subtle" />
-            <Text fontSize="11px" letterSpacing="0.12em" color="text.muted" lineHeight="1">
+            <Text
+                fontSize="11px"
+                letterSpacing="0.16em"
+                color="text.muted"
+                lineHeight="1"
+                sx={{ fontVariantNumeric: "oldstyle-nums" }}
+            >
                 {year}
             </Text>
             <Box flex={1} height="1px" bg="border.subtle" />

@@ -15,7 +15,7 @@ import { BookStack } from "./BookStack";
 import { PAPER_TEXTURE } from "./paperTexture";
 import { authorSurname, spineTitle } from "../lib/bookText";
 import { bookendYearBefore, highlightFlags, ribbonAt, spineThickness } from "../lib/shelf";
-import { Bookends, SpineDetails } from "./ShelfDetails";
+import { SpineDetails, YearMark } from "./ShelfDetails";
 
 interface BookshelfProps {
   books: Book[];
@@ -293,7 +293,7 @@ function DesktopShelf({ books }: BookshelfProps) {
             return (
               <React.Fragment key={book.slug}>
               {bookendYear && (
-                <Bookends year={bookendYear} height={Math.round(height * 0.42)} />
+                <YearMark year={bookendYear} height={Math.round(height * 0.6)} />
               )}
               <button
                 ref={(el) => {
@@ -409,19 +409,6 @@ function DesktopShelf({ books }: BookshelfProps) {
                     transformStyle: "preserve-3d",
                   }}
                 >
-                  <span
-                    style={{
-                      pointerEvents: "none",
-                      position: "absolute",
-                      top: 0,
-                      right: 0,
-                      zIndex: 50,
-                      height: bookHeight,
-                      width: coverWidth,
-                      opacity: 0.4,
-                      backgroundImage: PAPER_TEXTURE,
-                    }}
-                  />
                   <span
                     style={{
                       pointerEvents: "none",
