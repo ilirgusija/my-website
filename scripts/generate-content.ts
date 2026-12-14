@@ -166,6 +166,23 @@ function bookToRow(book: ProcessedBook): LibraryBookRow {
     };
 }
 
+// The Paused column keeps a book's pause history: "2026-10-19" while paused, and
+// "2026-04-02 – 2026-12-12" once resumed (start – end, en dash). A book is paused now
+// only if its latest pause has no end date yet (or ends in the future).
+export function isPausedNow(value: string, today = new Date()): boolean {
+    const text = (value || '').trim();
+    if (!text) return false;
+    // Several pauses may be listed; the last one is the latest.
+    const pauses = text.split(/[,;\n]+/).map((p) => p.trim()).filter(Boolean);
+    const latest = pauses[pauses.length - 1] || '';
+    // Split on a dash with spaces around it, or "to", so the hyphens inside ISO dates stay put.
+    const [, end] = latest.split(/\s+(?:[\u2013\u2014-]|to)\s*|\s*[\u2013\u2014]\s*/);
+    if (!end || !end.trim()) return true;
+    const ended = new Date(end.trim());
+    if (Number.isNaN(ended.getTime())) return false;
+    return ended.getTime() > today.getTime();
+}
+
 // First non-empty value among a column's possible spellings.
 // Header names vary in case and spacing between exports, so match them loosely.
 const headerKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -269,8 +286,8 @@ export function csvToJSON(
         if (!isbn || !title) continue;
         if (didNotFinish === 'Y' || didNotFinish === 'YES') continue;
         // Finished books, plus books being read now (started, not finished, not paused; shown with a ribbon).
-        // Paused books (the Paused column holds a date) stay off the shelf until resumed.
-        const paused = !!field(record, 'Paused');
+        // Paused books stay off the shelf until resumed.
+        const paused = isPausedNow(field(record, 'Paused'));
         const reading = !finishedReading && !!startedReading && !paused;
         if (!finishedReading && !reading) continue;
 
